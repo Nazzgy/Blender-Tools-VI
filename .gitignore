@@ -1,0 +1,8 @@
+/dist/
+__pycache__/
+*.py[cod]
+.venv/
+.vscode/
+.idea/
+*.blend[0-9]*
+/local-assets/

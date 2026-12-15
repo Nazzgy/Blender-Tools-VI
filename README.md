@@ -1,118 +1,128 @@
 # Blender Tools VI
 
-A Blender extension for artists preparing for the upcoming PC release of **Grand Theft Auto VI**.
-Browse RPF9 archives, bring a vehicle into Blender, inspect its materials and compare levels of detail.
-**PC compatibility is unverified.** File formats and the external readers may change.
+Blender tools for artists preparing for the upcoming PC release of **Grand Theft Auto VI**.
+Explore RPF9 archives, import car models and compare their levels of detail.
+**PC compatibility is unverified.** Resource layouts can change between builds.
 
-| Component | Support |
-| --- | --- |
-| RPF9 Explorer | Browse nested archives, search by name or hash, extract individual entries |
-| Vehicle import | Matching High, Mid and Base ZFTs, plus a separate Batch ZDR when present |
-| Internal Low | Second model list inside the Mid fragment, via the optional helper or configured import |
-| Model Inspector | Manual level selection, camera preview and alternate distance profiles |
-| Configured Vehicle | Optional SixNG integration for vehicle presets, fitted parts, paint and surface data |
+## Standalone extension
 
-The extension reads local files. It does not write game archives, install mods or start the game.
-Export back to the game and **Test in Game** are future work.
+Version 0.7.0 runs entirely inside Blender. The install ZIP contains only Python
+modules and the extension manifest. It uses Blender's bundled Python, NumPy,
+mathutils and bpy. No helper programs, native plugins, downloaded indexes,
+external Python environment or model converters are needed.
 
-## Install from source
+You need your own compatible game installation. The extension opens its archives,
+texture stores and the local game's executable as read-only data. It does not
+execute the game, download data, modify the installation or install a mod.
+The archive layout is build-specific. An unsupported installation may fail to open.
 
-Tested with Blender 4.5 LTS on Windows. Use Python 3.11 or newer for the build.
+## Install
 
-1. Clone this repository and open a terminal in its root.
-2. Run `python tools/build.py`. Set `BLENDER_EXE` to Blender's full executable path if Blender is not on PATH or in the default Steam location.
-3. In Blender, open **Edit → Preferences → Add-ons → Install from Disk**. Select `dist/blender_tools_vi-0.6.0.zip` and enable **Blender Tools VI**.
-4. Download the [vicerpf CLI](https://github.com/0x000NULL/vicerpf/releases/tag/v0.3.4) separately. In the extension preferences, select its executable and the game folder. Use only trusted executables.
-5. In the 3D Viewport press **N** and open the **Blender Tools VI** tab.
+1. Use Blender 4.5 LTS. In **Edit → Preferences → Add-ons**, open the menu
+   and choose **Install from Disk**.
+2. Select `blender_tools_vi-0.7.0.zip` and enable **Blender Tools VI**.
+   To make the ZIP from source, see [Build and test](#build-and-test).
+3. In the 3D Viewport press **N** and open the **Blender Tools VI** tab.
+   Choose the game installation root in **RPF9 Explorer** and click **Scan folder**.
 
-For the local development layout, place vicerpf in `.local/vicerpf/vicerpf.exe`.
-A compatible `names.txt` next to it supplies readable names. Unresolved entries appear as hashes.
-See [vicerpf's name and index documentation](https://github.com/0x000NULL/vicerpf/blob/v0.3.4/docs/REFERENCE.md)
-for creating a name list and search index. The extension never downloads a name database.
+The GitHub repository ZIP is a source checkout. Blender needs the extension
+manifest at the root of its installation ZIP.
 
-## Find and import a car
+## Try a car
 
-1. In **RPF9 Explorer**, select the game folder and click **Scan folder**.
-2. Enter `picador` and click **Search all archives**. Typing alone filters the current list.
-3. Select `picador_hi.zft`. Choose **Show in archive** to inspect its siblings or **Import All LODs** to import directly.
-4. Use **Model Inspector** to switch levels. Move the vehicle's **Origin** empty to reposition all collections together.
+1. Type `picador` and click **Search known entries**. Select `picador_hi.zft`.
+   Use **Show in archive** to inspect related entries.
+2. Set **Configuration** to a zero-based vehicle recipe. Picador configuration
+   `14` is a tested example. Click **Import All LODs**.
+3. Switch to **Material Preview** and press **Numpad .** to frame the selection.
+4. Use **Model Inspector** to switch collections. Move the vehicle's **Origin**
+   empty to move all levels together.
 
-Sort by name, type, path or size. Global results omit file sizes. Use **Extract selected** inside an archive to save a single decoded file to an existing folder outside the game. Existing files are never overwritten.
+Typing alone filters the current list. Use **Open archive** and **Back** to
+navigate nested containers. Names are recovered from local metadata or verified
+against archive hashes. Unknown entries remain accessible by hash. Search covers
+the top level and recognised nested archives, not every unnamed archive.
+**Extract selected** saves one decoded entry to an existing folder outside the
+game installation without overwriting files. The in-memory entry limit is 512 MiB.
 
-### Optional extended reader
+## Level of detail
 
-Run `python tools/build_lod_helper.py` with Git and a working Rust toolchain.
-It builds `btvi-model.exe` from a pinned vicerpf source checkout under `.local/`.
-Keep the executable and its license beside vicerpf. The helper also reads a second
-model list in supported car fragments and exports per-shader texture bindings.
-The standard reader remains usable without the helper.
+Each available level has a separate collection. The reader decodes both model
+lists of the Mid fragment and up to four lists in a matching Batch drawable.
+The tested Picador has seven collections.
 
-### Optional configured vehicles
+| Level | Picador body triangles | Car Small | Car Large |
+| --- | ---: | --- | --- |
+| High | 114,308 | below 8 m | below 10 m |
+| Mid | 64,841 | 8 to 25 m | 10 to 30 m |
+| Low | 17,592 | 25 to 65 m | 30 to 75 m |
+| Base | 2,444 | from 65 m | from 75 m |
+| Batch / Batch 2 / Batch 3 | 588 / 294 / 147 | manual | manual |
 
-For a complete vehicle preset, use [SixNG 0.49.0](https://github.com/holdmysocks/SixNG/releases/tag/v0.49.0)
-and a separate local work folder. Prepare the indexes once. Replace the example paths with your own.
+Counts exclude separately fitted wheels. Names describe the observed geometry.
+The game-side scheduling of Batch meshes is unverified.
+
+**Auto LOD** reads the vehicle's reference and shared distance tables directly
+from PSO metadata. **From game** uses the original profile. Select **Car Small**
+or **Car Large** to preview another profile without modifying game data.
+At a boundary the next level becomes active. **Viewport** uses the largest 3D view
+in the current window. **Scene Camera** uses the active scene camera.
+Selecting a level manually disables automatic switching.
+
+The preview uses scene unit scale and distance to the vehicle origin. It pauses
+outside Object Mode and during renders. It does not simulate game streaming,
+dynamic scaling or frame-by-frame render visibility.
+
+## Materials and scope
+
+- The reader builds meshes, UVs, custom normals, colour attributes, armatures,
+  skin weights and wheel instances directly from ZFT and ZDR data.
+- Vehicle recipes supply paint, rim and tyre selections. Part IDs select palette
+  and surface records. The shader preview uses layer-0 red and green to interpolate
+  metalness and roughness ranges, with a separate coat layer.
+- Supported RDS5 texture pages are decoded in memory. BC1, BC5 and BC7 images
+  are packed into the Blender scene. Two-channel normals use reconstructed Z.
+- The single-layer and glass interpretations of SpecularTex are approximations.
+  Wiper masks and auxiliary stencils remain editable but render transparently.
+- Not every texture codec, accessory, body-kit switch, livery, damage state or
+  runtime shader is supported. In particular, BCPack-compressed pages may be absent.
+  A selected recipe is a preview, not a guaranteed match for a spawned car.
+- The current focus is car bodies. Arbitrary props, characters, collision editing,
+  writing game archives, exporting modified cars and launching the game are outside
+  this release.
+
+## Build and test
+
+For the development workflow, run these commands from the repository root with
+Python 3.11+ and Blender 4.5 LTS. Alternatively, zip the **contents** of
+`blender_tools_vi/` without generated caches.
 
 ```powershell
-sixng index --game "D:\Game" --work "D:\VI-work" data packs levels
-sixng vehicles --game "D:\Game" --work "D:\VI-work" -o "D:\VI-work"
-sixng vehicle picador --game "D:\Game" --work "D:\VI-work" --data "D:\VI-work\vehicles\vehicles.json" --list
+python -m unittest discover -s tests
+python tools/build.py
 ```
 
-Set **SixNG executable** and **SixNG work folder** in the add-on preferences.
-The work folder must contain `index/vehicle_parts.json`, the archive indexes and
-`vehicles/vehicles.json` from the same installation. Enable **Configured Vehicle**
-on a car body and enter a zero-based configuration number. Picador configuration
-14 is one tested example. The preset determines the fitted parts and colours.
-Import can take a while and temporarily blocks the UI. A complete four-level export
-is required for this mode. If unavailable, turn it off for standard fragment import.
+Set `BLENDER_EXE` to Blender's executable path if it is not on PATH or in the
+default Steam location. The build tests the ZIP in a fresh background Blender
+process. Set `BTVI_TEST_GAME` to a compatible installation root for the optional
+Picador integration test. The test checks archive navigation, extraction, geometry,
+materials, rigging, camera thresholds and profile overrides. It rejects external
+process launches, GLB input and reads from the local development cache.
 
-## What the material preview represents
-
-Use **Material Preview** or **Rendered** shading. The extension packs the images
-into Blender so the temporary conversion directory can be removed.
-
-- On supported two-layer vehicle surfaces, the vertex part ID selects the metalness,
-  roughness and coat records. Red and green in `Lyr0MaterialATex` interpolate between
-  the corresponding low and high values. SixNG supplies the vehicle colours and parts.
-- On selected single-layer materials `SpecularTex` provides a preview of metalness
-  and roughness. Glass uses the green channel for roughness and stays dielectric.
-  These assignments are approximations. Channel meanings vary by shader.
-- Wiper and water-stencil geometry remains editable but is transparent in the preview.
-  Lighting, weather, wear, broken glass, reflections and runtime effects can differ from the game.
-
-## Auto LOD
-
-The extension reads the vehicle profile and shared `assetlods.zmt` when importing.
-Enable **Auto LOD** in Object Mode. **Viewport** uses the largest 3D view in the window.
-**Scene Camera** uses the active camera. **From game** restores the vehicle's own profile.
-The following example distances are in metres at unit scale.
-
-| Profile | High | Mid | Low | Base |
-| --- | --- | --- | --- | --- |
-| Car Small | < 8 | 8–25 | 25–65 | ≥ 65 |
-| Car Large | < 10 | 10–30 | 30–75 | ≥ 75 |
-
-At a boundary the next level becomes active. **Batch** is manual. Clicking any
-level disables automatic switching. The preview uses nominal thresholds and does
-not reproduce game-side scaling or streaming. It pauses outside Object Mode and
-during renders. Missing metadata or geometry leaves manual controls available.
-
-## Development and credits
-
-Run `python -m unittest discover -s tests` for standalone tests. The build also
-tests the packaged extension in background Blender. For local Picador integration
-tests set `BTVI_TEST_GAME` and `BTVI_CLI` with the extended reader installed.
-Set `BTVI_SIXNG` and `BTVI_WORK` to include the configured preset test.
-
-Keep local tools and indexes in `.local/` and personal samples in `local-assets/`.
-Use synthetic test fixtures. Confirm the checkout with `git rev-parse --show-toplevel`
+Keep personal samples in `local-assets/` and temporary analysis in `.local/`.
+Use synthetic resources for committed tests. Check `git rev-parse --show-toplevel`
 and `git status -sb` before editing or building.
 
-- [vicerpf](https://github.com/0x000NULL/vicerpf) by Ethan Aldrich, MIT. The optional helper extends its model reader.
-- [SixNG](https://github.com/holdmysocks/SixNG) provides the optional vehicle export. Its [vehicle material research](https://github.com/holdmysocks/SixNG/blob/master/crates/sixng-core/src/vehcolour.rs) informed the surface preview.
+## References and licence
 
-Blender Tools VI is an independent project. It is not affiliated with Rockstar Games
-or Take-Two Interactive. Use assets you are authorised to work with. No game files,
-name lists, extracted vehicles or third-party executables are distributed here.
+Format research and comparisons used the [RPF9 format notes](https://github.com/0x000NULL/vicerpf/blob/v0.3.4/docs/FORMAT.md)
+and [vehicle surface research](https://github.com/holdmysocks/SixNG/blob/master/crates/sixng-core/src/vehcolour.rs).
+The BC7 decoder uses the partition masks and anchors defined in the
+[Khronos BPTC specification](https://registry.khronos.org/OpenGL/extensions/ARB/ARB_texture_compression_bptc.txt).
+These references are not runtime or build dependencies.
 
-The Blender extension is licensed under [GPL-3.0-or-later](LICENSE).
+Blender Tools VI is an independent project with no affiliation to Rockstar Games
+or Take-Two Interactive. Only use assets you are authorised to work with.
+This repository contains no game assets, extracted models or executable binaries.
+
+[GPL-3.0-or-later](LICENSE).

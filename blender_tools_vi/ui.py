@@ -117,6 +117,8 @@ class BLENDER_TOOLS_VI_PT_models(bpy.types.Panel):
             box.label(text=parent.name, icon="OUTLINER_COLLECTION")
             if "btvi_configuration" in parent:
                 box.label(text=f"Vehicle configuration {parent['btvi_configuration']}")
+            if parent.get("btvi_notes"):
+                box.label(text=parent["btvi_notes"],icon="INFO")
             if "btvi_limits" in parent:
                 a, b, c = thresholds(parent)
                 box.label(text="Game: " + parent["btvi_profile"])
@@ -140,6 +142,8 @@ class BLENDER_TOOLS_VI_PT_models(bpy.types.Panel):
                 box.label(text="No vehicle LOD profile: manual only", icon="INFO")
             row = box.row(align=True)
             for child in parent.children:
+                if child.get("lod") == "Batch":
+                    row = box.row(align=True)
                 if child.get("lod"):
                     op = row.operator("btvi.show_lod", text=child["lod"], depress=not child.hide_viewport)
                     op.model = parent.name

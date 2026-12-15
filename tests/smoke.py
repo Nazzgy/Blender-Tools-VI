@@ -34,11 +34,11 @@ def live_test(folder):
     browse("SCAN")
     choose(lambda row: row.path == "levels.rpf")
     browse("OPEN")
-    choose(lambda row: row.digest == "002d6f243043259c")
+    state.query = "vehicles_cars_pickup"
     browse("OPEN")
-    state.query = ".ZDR"
-    assert state.rows and all(item.kind == "zdr" for item in state.rows)
-    choose(lambda row: row.kind == "zdr")
+    assert len(state.rows)==7474
+    state.query = "picador_mid.zft"
+    choose(lambda row: row.path=="picador_mid.zft")
     row = addon.browser.session.rows[state.index]
     with TemporaryDirectory() as output:
         state.output = output
@@ -57,48 +57,47 @@ def live_test(folder):
     assert state.rows[0].name == "picador_hi.zft", state.rows[0].name
     before = set(bpy.data.objects)
     collections = set(bpy.data.collections)
+    state.config_index = 14
     assert bpy.ops.btvi.import_lods() == {"FINISHED"}, state.message
     parent = bpy.context.scene.collection.children["picador"]
-    assert [c["lod"] for c in parent.children] == ["High", "Mid", "Low", "Base", "Batch"]
-    counts = []
+    assert parent["btvi_configuration"] == 14 and parent["btvi_variants"] == 21
+    expected = [("High",114308),("Mid",64841),("Low",17592),("Base",2444),
+                ("Batch",588),("Batch 2",294),("Batch 3",147)]
+    assert [c["lod"] for c in parent.children] == [label for label,_ in expected]
     for i, coll in enumerate(parent.children):
         assert coll.hide_viewport == coll.hide_render == bool(i)
-        meshes = [o for o in coll.all_objects if o.type == "MESH" and o.name.startswith("picador")]
-        assert meshes and 4.8 < max(o.dimensions.y for o in meshes) < 5.2
-        if coll["lod"] != "Batch":  # Distant ZDR can contain positions and normals only.
-            assert all(o.data.uv_layers for o in meshes)
-        else:
-            assert not any(o.data.uv_layers for o in meshes)
-        counts.append(sum(len(o.data.loop_triangles) for o in meshes))
-        print("LOD", coll.name, counts[-1], [tuple(round(x, 2) for x in o.dimensions) for o in meshes[:2]])
-        if coll["lod"] == "High":
-            mats = {m for obj in meshes for m in obj.data.materials if m and m.use_nodes}
-            normals = [node for mat in mats for node in mat.node_tree.nodes
-                       if node.type == "NORMAL_MAP" and node.outputs["Normal"].is_linked]
-            assert normals, "No BC5 normal maps attached"
-            maps = {n.inputs["Color"].links[0].from_node.image for n in normals}
-            assert {tuple(img.size) for img in maps} >= {(1024, 1024), (512, 256)}
-            assert all(img.packed_file and img.colorspace_settings.name == "Non-Color" for img in maps)
-            assert all(max(img.pixels[:4096][2::4]) > 0.6 for img in maps)
-            spec = [n for m in mats for n in m.node_tree.nodes if n.label.startswith("SpecularTex")]
-            assert spec and all(n.image.packed_file for n in spec)
-            assert any(n.outputs["Color"].is_linked for n in spec)
-            for mat in mats:
-                if mat.get("btvi_shader") in addon.browser.lods.materials.MASKS:
-                    assert any(n.type == "BSDF_TRANSPARENT" for n in mat.node_tree.nodes)
-            print("Verified packed map bindings", len(normals), len(spec))
-        if coll["lod"] == "Low":
-            # Count only the fragment, excluding the separately supplied wheels.
-            body = [o for o in meshes if o.name.startswith("picador_mid.zft_0")]
-            assert sum(len(o.data.loop_triangles) for o in body) == 17592
-            assert len(meshes) == 10
-            assert any(n.image and n.image.packed_file for o in body for m in o.data.materials
-                       if m and m.use_nodes for n in m.node_tree.nodes if n.type == "TEX_IMAGE")
+        meshes = [o for o in coll.objects if o.type=="MESH" and o.name.startswith("picador")]
+        count = sum(len(o.data.polygons) for o in meshes)
+        assert count == expected[i][1], (coll.name, count)
+        for obj in meshes:
+            # Apply the packed stream scale and offset before permuting axes.
+            assert all(abs(v) < 3.2 for corner in obj.bound_box for v in corner), obj.name
+        if not i:
+            assert max(obj.dimensions.y for obj in meshes) > 4.7
         if i < 4:
-            assert any(o.type == "ARMATURE" for o in coll.all_objects)
-    assert counts[0] > counts[1] > counts[2] > counts[3] > counts[4] > 0
-    assert parent["btvi_profile"] == "lod_dist_car_small", parent.get("btvi_error")
-    assert tuple(parent["btvi_limits"]) == (8, 25, 65)
+            assert len([o for o in coll.objects if o.name.startswith("tyre_")]) == 4
+            assert any(o.type=="ARMATURE" and len(o.data.bones)==296 for o in coll.objects)
+            # Only water stencil passes omit UVs on the three detailed levels.
+            no_uv = [o.data.materials[0]["btvi_shader"] for o in meshes if not o.data.uv_layers]
+            assert no_uv == (["fc34f08b"]*2 if i < 3 else []), no_uv
+        print("Native", coll.name, count)
+    high = parent.children[0]
+    mats = {m for obj in high.objects if obj.type=="MESH" for m in obj.data.materials}
+    nodes = [n for m in mats for n in m.node_tree.nodes]
+    assert all(n.image and n.image.packed_file for n in nodes if n.type=="TEX_IMAGE")
+    assert any(n.label=="SpecularTex" and n.outputs["Color"].is_linked for n in nodes)
+    assert addon.browser.lods.profiles.joaat("lyr0normaltex") == 0x84C69350
+    assert any(n.label=="Part surface range" for n in nodes)
+    assert any(n.type=="NORMAL_MAP" and n.outputs["Normal"].is_linked for n in nodes)
+    assert tuple(parent["btvi_limits"]) == (8,25,65)
+    assert not parent["btvi_notes"]
+    assert sum(o.name.startswith("rim_muscle_003") for o in high.objects)==4
+    for coll in list(parent.children)[:4]:
+        bpy.ops.btvi.show_lod(model=parent.name, level=coll.name)
+        bpy.context.view_layer.update()
+        for o in coll.objects:
+            if o.name.startswith("tyre_"):
+                assert abs(o.matrix_world.translation.y)>1.4
     camera = bpy.context.scene.camera
     saved = camera.location.copy()
     parent.btvi_source = "CAMERA"
@@ -135,27 +134,22 @@ def live_test(folder):
     assert state.rows[state.index].name == "picador_hi.zft"
     assert addon.browser.session.stack[-1].endswith("vehicles_cars_pickup.rpf")
     print("Located", state.rows[state.index].name)
-    if os.getenv("BTVI_SIXNG") and os.getenv("BTVI_WORK"):
-        options = (Path(os.environ["BTVI_SIXNG"]), Path(os.environ["BTVI_WORK"]), 14)
-        parent = addon.browser.lods.load(bpy.context, addon.browser.session, state, addon.browser.rpf.DEFAULT, options)
-        assert parent["btvi_configuration"] == 14
-        assert [c["lod"] for c in parent.children] == ["High", "Mid", "Low", "Base", "Batch"]
-        high = parent.children[0]
-        assert high["btvi_surfaces"] > 0
-        mats = {m for obj in high.all_objects if obj.type == "MESH" for m in obj.data.materials if m}
-        assert any("VI Low" in o.data.attributes for o in high.all_objects if o.type == "MESH")
-        assert any(n.label == "Part surface range" for m in mats for n in m.node_tree.nodes)
-        assert any(n.label == "SpecularTex" and n.outputs["Color"].is_linked
-                   for m in mats for n in m.node_tree.nodes)
-        assert all(n.image.packed_file for m in mats for n in m.node_tree.nodes
-                   if n.type == "TEX_IMAGE" and n.image)
-        print("Verified configured Picador and packed shader maps", high["btvi_surfaces"])
-        bpy.data.batch_remove(ids=list((set(bpy.data.objects)-before) | (set(bpy.data.collections)-collections)))
 
 
+def isolated(event, args):
+    if event in ("subprocess.Popen", "os.system", "os.startfile", "os.exec", "os.posix_spawn"):
+        raise AssertionError(f"Unexpected child process in packaged add-on: {event}")
+    if event == "open" and isinstance(args[0], (str, bytes)):
+        path = Path(os.fsdecode(args[0]))
+        if ".local" in path.parts or path.suffix.lower() in (".glb", ".ttpf.json"):
+            raise AssertionError(f"Unexpected external cache: {path}")
+
+
+sys.addaudithook(isolated)
 archive = Path(sys.argv[sys.argv.index("--") + 1])
 with TemporaryDirectory() as root:
     with ZipFile(archive) as package:
+        assert all(f.endswith((".py",".toml")) for f in package.namelist())
         with package.open("blender_manifest.toml") as stream:
             manifest = tomllib.load(stream)
         assert manifest["id"] == "blender_tools_vi"
@@ -163,6 +157,7 @@ with TemporaryDirectory() as root:
         package.extractall(Path(root) / "blender_tools_vi")
     sys.path.insert(0, root)
     addon = importlib.import_module("blender_tools_vi")
+    from blender_tools_vi import browser, ui
     assert Path(addon.__file__).is_relative_to(root)
     assert addon.ui.BLENDER_TOOLS_VI_PT_models.bl_category == manifest["name"]
     # Background Blender does not draw panels. Check UI calls against its actual RNA.

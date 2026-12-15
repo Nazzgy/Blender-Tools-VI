@@ -4,10 +4,10 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "blender_tools_vi"))
-import rpf
+from blender_tools_vi import rpf
 
 
 class ArchiveTests(unittest.TestCase):
@@ -18,25 +18,6 @@ class ArchiveTests(unittest.TestCase):
             assert rpf.family(selected, names) == [
                 ("High", "car_hi.zft"), ("Mid", "car_mid.zft"), ("Base", "car.zft")]
         assert rpf.family("car_mid.zft", ["car_mid.zft"]) == [("Mid", "car_mid.zft")]
-
-    def test_extra_slot_is_optional(self):
-        def fake_convert(tool, action, source, flag, output, **kwargs):
-            if kwargs.get("optional_slot") and missing:
-                return None
-            (Path(output) / "vehicle.glb").write_bytes(b"fixture")
-            return b"ok"
-
-        with tempfile.TemporaryDirectory() as tmp, patch.object(rpf, "command", fake_convert):
-            root = Path(tmp)
-            tool = root / "vicerpf.exe"
-            sources = [("Mid", "levels.rpf/vehicles_cars_sport.rpf/car_mid.zft")]
-            for index, missing in enumerate((False, True, False)):
-                if index == 1:
-                    (root / "btvi-lod.exe").touch()
-                folder = root / str(index)
-                folder.mkdir()
-                result = rpf.convert_lods(root, tool, sources, folder)
-                assert [file[0] for file in result] == (["Mid", "Low"] if index == 2 else ["Mid"])
 
     def test_scan(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -52,19 +33,12 @@ class ArchiveTests(unittest.TestCase):
                 rpf.safe_path(name)
         self.assertEqual(rpf.safe_path("a.rpf/foo.zdr"), "a.rpf/foo.zdr")
 
-    def test_nested_names(self):
-        data = (b'{"path":"top.rpf/maps/a.rpf/city/block.zdr",'
-                b'"size":100,"type":"zdr","hash":"abc"}')
-        with patch.object(rpf, "command", return_value=data):
-            rows = rpf.listing(Path("root"), "top.rpf/maps/a.rpf", Path("tool"))
-        self.assertEqual(rows, [rpf.Entry("city/block.zdr", 100, "zdr", "abc")])
-
     def test_no_game_output(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             row = rpf.Entry("model.zdr", 4, "zdr")
             with self.assertRaisesRegex(ValueError, "outside"):
-                rpf.extract(root, "a.rpf", row, root, Path("tool"))
+                rpf.extract(root, "a.rpf", row, root)
 
     def test_write(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -1,93 +1,12 @@
-"""Attach texture bindings emitted by the optional btvi-model companion."""
-import json
-import re
-
+"""Build native material nodes and pack images in the scene."""
 import bpy
-from mathutils import Vector
-
-from . import profiles, vehicle
 import numpy as np
-
-
-def unpack_normal(img):
-    # BC5 stores tangent X and Y. Recover positive Z for the Normal Map node.
-    pixels = np.empty(len(img.pixels), dtype=np.float32)
-    img.pixels.foreach_get(pixels)
-    rgba = pixels.reshape((-1, 4))
-    xy = rgba[:, :2] * 2 - 1
-    rgba[:, 1] = 1 - rgba[:, 1]  # Convert DirectX tangent Y for Blender.
-    rgba[:, 2] = 0.5 + 0.5 * np.sqrt(np.maximum(0, 1 - np.sum(xy * xy, axis=1)))
-    rgba[:, 3] = 1.0
-    img.pixels.foreach_set(pixels)
-    img.update()
-
-
-def attach(collection, glb, cache):
-    sidecar = glb.with_suffix("").with_suffix(".maps.json")
-    if not sidecar.is_file():
-        return
-    slots = {}
-    for obj in collection.all_objects:
-        if obj.type != "MESH":
-            continue
-        for mat in obj.data.materials:
-            if mat and mat.use_nodes:
-                slots.setdefault(mat.name.split(".")[0], set()).add(mat)
-    mapped = 0
-    bindings = json.loads(sidecar.read_text(encoding="utf8"))
-    for binding in bindings:
-        if "shader" in binding:
-            for mat in slots.get(binding["material"], ()):
-                mat["btvi_shader"] = binding["shader"]
-            continue
-        code = binding["image"]
-        usage = binding["usage"]
-        if not re.fullmatch("[0-9a-f]{16}", code) or binding["material"] not in slots:
-            continue
-        normal = usage == "BumpTex" and binding["dxgi"] == 83
-        key = (code, usage)
-        if key not in cache:
-            img = bpy.data.images.load(str(glb.parent / (code + ".png")), check_existing=False)
-            img.name = f"{usage} {code}"
-            img.colorspace_settings.name = "Non-Color"
-            img.alpha_mode = "CHANNEL_PACKED"
-            if normal:
-                unpack_normal(img)
-            img.pack()
-            cache[key] = img
-        img = cache[key]
-        for mat in slots[binding["material"]]:
-            tree = mat.node_tree
-            shader = next((n for n in tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
-            if not shader:
-                continue
-            if usage in ("Lyr0DiffuseTex", "EmissiveTex"):
-                continue
-            tex = tree.nodes.new("ShaderNodeTexImage")
-            tex.image = img
-            tex.label = usage
-            tex.location = shader.location + Vector((-780, {"BumpTex": -420, "SpecularTex": -780}.get(usage, -880)))
-            mat["btvi_" + usage] = binding["hash"]
-            if normal and max(img.size) > 4 and not shader.inputs["Normal"].is_linked:
-                node = tree.nodes.new("ShaderNodeNormalMap")
-                node.location = shader.location + Vector((-350, -420))
-                tree.links.new(tex.outputs["Color"], node.inputs["Color"])
-                tree.links.new(node.outputs["Normal"], shader.inputs["Normal"])
-                mapped += 1
-            elif usage == "SpecularTex" and specular(mat, shader, tex):
-                pass
-            else:
-                tex.label += " (reference)"
-                tex.hide = True
-    for group in slots.values():
-        for mat in group:
-            finish(mat)
-    collection["btvi_normals"] = mapped
-
+from .profiles import joaat
+from mathutils import Vector
 
 GLASS = {"fa9cc069", "886e660c", "4917c9a9", "389206d1", "31212453", "c53bc240"}
 SINGLE = {"412da645", "57be4390", "61e3642d", "29648098", "5a693bbe"}
-MASKS = {"bd71bdbf", "fc34f08b"}
+MASKS = {"bd71bdbf", "fc34f08b", "469ebe36"}
 
 
 def effect(mat):
@@ -154,23 +73,9 @@ def finish(mat):
         shader.inputs["Roughness"].default_value = 0.32
 
 
-def surface_attributes(mesh, table):
-    color = mesh.color_attributes.get("_COLOR0")
-    if not color or color.domain != "POINT":
-        return False
-    rgba = np.empty(4 * len(mesh.vertices), dtype=np.float32)
-    color.data.foreach_get("color", rgba)
-    ids = np.rint(rgba[3::4] * 255).clip(0, 255).astype(np.int32)
-    values = np.asarray(table, dtype=np.float32)[ids]
-    for i, name in enumerate(("VI Low", "VI High", "VI Coat")):
-        attr = mesh.attributes.get(name) or mesh.attributes.new(name, "FLOAT_VECTOR", "POINT")
-        attr.data.foreach_set("vector", values[:, i, :].flatten())
-    return True
-
-
 def layered(tree, shader, tex):
     tex.location = shader.location + Vector((-1360, -820))
-    tex.label = "Layer 0 • Metallic / Roughness / Occlusion"
+    tex.label = "Layer 0 â€˘ Metallic / Roughness / Occlusion"
     attrs = []
     for i, name in enumerate(("VI Low", "VI High", "VI Coat")):
         a = node(tree, "ShaderNodeAttribute", shader, name, -1050, -510 - 240*i)
@@ -190,53 +95,86 @@ def layered(tree, shader, tex):
             tree.links.new(separate.outputs[i], shader.inputs[name])
 
 
-def enhance(collection, glb, work=None, cache=None):
-    if work is None:
-        work = glb.parent.parent
-    if cache is None:
-        cache = {}
-    meta = vehicle.metadata(glb)
-    model = meta["vehicle"]
-    objects = [o for o in collection.all_objects if o.type == "MESH"]
-    mats = {m for obj in objects for m in obj.data.materials if m and m.use_nodes}
-    names = {m.get("classification", {}).get("part_set") for m in mats} - {None}
-    tables = vehicle.read_tables(work, f"{profiles.joaat(model):08x}", meta["parts_key"], names)
-    ready = set()
-    for obj in objects:
-        for mat in obj.data.materials:
-            key = mat.get("classification", {}).get("part_set") if mat else None
-            if key in tables and surface_attributes(obj.data, tables[key]):
-                ready.add(mat)
-    count = 0
-    for mat in mats:
-        finish(mat)
-        tree = mat.node_tree
-        shader = next((n for n in tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
-        if not shader:
-            continue
-        for binding in mat.get("textures", []):
-            usage = binding.get("param_name")
-            if usage not in ("speculartex", "lyr0materialatex"):
-                continue
-            if usage == "lyr0materialatex" and mat not in ready:
-                continue
-            if usage == "speculartex" and effect(mat) not in SINGLE | GLASS:
-                continue
-            path = (glb.parent / (binding.get("png") or "")).resolve()
-            if not path.is_relative_to(glb.parent.resolve()) or not path.is_file() or path.suffix != ".png":
-                continue
-            if path not in cache:
-                img = bpy.data.images.load(str(path), check_existing=False)
-                img.colorspace_settings.name = "Non-Color"
-                img.alpha_mode = "CHANNEL_PACKED"
-                img.pack()
-                cache[path] = img
-            tex = tree.nodes.new("ShaderNodeTexImage")
-            tex.image = cache[path]
-            if usage == "speculartex":
-                specular(mat, shader, tex)
-            else:
-                layered(tree, shader, tex)
-                count += 1
-    collection["btvi_surfaces"] = count
-    print("BTVI surfaces", count, "materials", len(mats), "parts", len(ready))
+
+def image_node(textures, key, color, label, tree, shader, y):
+    if not key:
+        return None
+    cache = textures.images
+    if (key,color) not in cache:
+        pixels = textures.pixels(key)
+        if pixels is None or isinstance(pixels,list):
+            return None
+        h,w = pixels.shape[:2]
+        rgba = np.flipud(pixels).astype(np.float32)/255
+        img = bpy.data.images.new(f"{label} {key:016x}",w,h,alpha=True,is_data=not color)
+        img.alpha_mode = "CHANNEL_PACKED"
+        img.colorspace_settings.name = "sRGB" if color else "Non-Color"
+        if color:
+            rgb = rgba[:,:,:3]
+            rgb[:] = np.where(rgb <= .04045,rgb/12.92,((rgb+.055)/1.055)**2.4)
+        img.pixels.foreach_set(rgba.ravel())
+        img.update()
+        img.pack()
+        cache[key,color] = img
+    tex = node(tree,"ShaderNodeTexImage",shader,label,-950,y)
+    tex.image = cache[key,color]
+    return tex
+
+
+def create(vehicle, effect_id, maps, label):
+    key = f"{effect_id:08x}"
+    mat = bpy.data.materials.new(f"{label} | {key}")
+    mat.use_nodes = True
+    mat["btvi_shader"] = key
+    tree = mat.node_tree
+    bs = next(n for n in tree.nodes if n.type=="BSDF_PRINCIPLED")
+    bs.inputs["Base Color"].default_value = (.16,.16,.17,1)
+    finish(mat)
+    if key in MASKS:
+        return mat
+    tex = vehicle.textures
+    is_layer = 0x2BB2EDE8 in maps and bool(vehicle.parts) and key not in {
+        "99ad6fc9","b994d670","42ac0460","c5cdbdd2","570fcace","03b27476","4f1964cc"}
+    if is_layer:
+        paint = node(tree,"ShaderNodeVertexColor",bs,"Part colour",-540,260)
+        paint.layer_name = "VI Paint"
+        tree.links.new(paint.outputs["Color"],bs.inputs["Base Color"])
+        surface = image_node(tex,maps.get(0x2BB2EDE8),False,"Layer 0",tree,bs,-820)
+        if surface:
+            layered(tree,bs,surface)
+    else:
+        diffuse = image_node(tex,maps.get(0xC8E8C282),True,"DiffuseTex",tree,bs,360)
+        if diffuse:
+            tree.links.new(diffuse.outputs["Color"],bs.inputs["Base Color"])
+            if key in GLASS or key=="412da645":
+                tree.links.new(diffuse.outputs["Alpha"],bs.inputs["Alpha"])
+        if key in GLASS:
+            bs.inputs["Roughness"].default_value = .05
+            if not diffuse:
+                bs.inputs["Alpha"].default_value = .3
+        spec = image_node(tex,maps.get(0xC6F46E79),False,"SpecularTex",tree,bs,-830)
+        if spec:
+            specular(mat,bs,spec)
+    normal = image_node(tex,maps.get(0x1E77BF4C) or maps.get(joaat("lyr0normaltex")),
+                        False,"Normal",tree,bs,-110)
+    if normal and max(normal.image.size)>4:
+        bump = node(tree,"ShaderNodeNormalMap",bs,"Tangent normal",-470,-130)
+        tree.links.new(normal.outputs["Color"],bump.inputs["Color"])
+        tree.links.new(bump.outputs["Normal"],bs.inputs["Normal"])
+    mat.diffuse_color = bs.inputs["Base Color"].default_value
+    return mat
+
+
+def attributes(mesh, slots, parts):
+    for index in (24,25,26):
+        if index in slots and slots[index].shape[1]==4:
+            attr = mesh.color_attributes.new(name=f"_COLOR{index-24}",type="BYTE_COLOR",domain="POINT")
+            attr.data.foreach_set("color",(slots[index].astype(np.float32)/255).ravel())
+    if not parts or 24 not in slots or slots[24].shape[1]!=4:
+        return
+    ids = slots[24][:,3]
+    attr = mesh.color_attributes.new(name="VI Paint",type="FLOAT_COLOR",domain="POINT")
+    attr.data.foreach_set("color",np.asarray([p[0] for p in parts],np.float32)[ids].ravel())
+    for i,name in enumerate(("VI Low","VI High","VI Coat"),1):
+        field = mesh.attributes.new(name,"FLOAT_VECTOR","POINT")
+        field.data.foreach_set("vector",np.asarray([p[i] for p in parts],np.float32)[ids].ravel())

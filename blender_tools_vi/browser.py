@@ -11,16 +11,10 @@ from . import lods, rpf
 
 class BTVI_Preferences(bpy.types.AddonPreferences):
     bl_idname = __package__
-    sixng: StringProperty(name="SixNG executable", subtype="FILE_PATH")
-    workspace: StringProperty(name="SixNG work folder", subtype="DIR_PATH")
-    executable: StringProperty(name="vicerpf", subtype="FILE_PATH", default=str(rpf.DEFAULT))
     game: StringProperty(name="Game folder", subtype="DIR_PATH")
 
     def draw(self, context):
-        self.layout.prop(self, "executable")
         self.layout.prop(self, "game")
-        self.layout.prop(self, "sixng")
-        self.layout.prop(self, "workspace")
 
 
 class BTVI_Row(bpy.types.PropertyGroup):
@@ -43,7 +37,6 @@ def filter_rows(state, context):
 
 
 class BTVI_State(bpy.types.PropertyGroup):
-    configured: bpy.props.BoolProperty(name="Configured Vehicle", description="Use a complete vehicle preset from a prepared SixNG workspace")
     config_index: IntProperty(name="Configuration", min=0, default=0)
     query: StringProperty(name="Search name, extension or hash", update=filter_rows,
                           options={"TEXTEDIT_UPDATE"})
@@ -85,18 +78,18 @@ class Session:
         self.entries = []
         self.rows = []
 
-    def start(self, state, root, stack, tool, export=None, term="", focus=""):
+    def start(self, state, root, stack, export=None, term="", focus=""):
         location = "/".join(stack)
         self.pending = root, stack, term, focus
         if term:
-            self.job = self.pool.submit(rpf.find_all, root, tool, term)
+            self.job = self.pool.submit(rpf.find_all, root, term)
             state.message = "Searching all archives..."
         elif export is None:
-            self.job = self.pool.submit(rpf.listing, root, location, tool)
+            self.job = self.pool.submit(rpf.listing, root, location)
             state.message = "Reading archive list…"
         else:
             self.job = self.pool.submit(rpf.extract, root, location, self.rows[state.index],
-                                        export, tool)
+                                        export)
             state.message = "Extracting…"
 
     def finish(self, state):
@@ -116,7 +109,7 @@ class Session:
             state.reverse = False
         state.query = focus
         if self.term:
-            state.message = f"All archives: {self.term} ({len(result):,} matches)"
+            state.message = f"Search: {self.term} ({len(result):,} matches)"
             return
         state.message = f"{len(result):,} entries" if self.stack else f"{len(result)} RPF9 archives"
 
@@ -153,7 +146,6 @@ class BTVI_OT_browse(bpy.types.Operator):
         if session.job:
             return {"CANCELLED"}
         prefs = preferences(context)
-        tool = Path(bpy.path.abspath(prefs.executable)) if prefs else rpf.DEFAULT
         stack = session.stack.copy()
         root = session.root
         export = None
@@ -183,7 +175,7 @@ class BTVI_OT_browse(bpy.types.Operator):
                 return {"CANCELLED"}
         else:
             return {"CANCELLED"}
-        session.start(state, root, stack, tool, export, term, focus)
+        session.start(state, root, stack, export, term, focus)
         bpy.app.timers.register(poll_job, first_interval=0.1, persistent=True)
         return {"FINISHED"}
 
@@ -202,18 +194,10 @@ class BTVI_OT_import_lods(bpy.types.Operator):
 
     def execute(self, context):
         state = context.window_manager.btvi_browser
-        prefs = preferences(context)
-        tool = Path(bpy.path.abspath(prefs.executable)) if prefs else rpf.DEFAULT
         if context.window:
             context.window.cursor_set("WAIT")
         try:
-            options = None
-            if state.configured:
-                if not prefs or not prefs.sixng or not prefs.workspace:
-                    raise ValueError("Set the SixNG executable and work folder in add-on preferences")
-                options = (Path(bpy.path.abspath(prefs.sixng)), Path(bpy.path.abspath(prefs.workspace)),
-                           state.config_index)
-            parent = lods.load(context, session, state, tool, options)
+            parent = lods.load(context, session, state)
             state.message = f"{parent.name}: " + ", ".join(c["lod"] for c in parent.children)
             self.report({"INFO"}, state.message)
             return {"FINISHED"}
@@ -254,7 +238,7 @@ class BTVI_PT_archives(bpy.types.Panel):
                 search.label(text=str(len(state.rows)))
             find = layout.row()
             find.enabled = len(state.query.strip()) >= 3
-            find.operator("btvi.browse", text="Search all archives", icon="VIEWZOOM").action = "FIND"
+            find.operator("btvi.browse", text="Search known entries", icon="VIEWZOOM").action = "FIND"
             sort = layout.row(align=True)
             if session.term:
                 for key in ("NAME", "TYPE", "PATH"):
@@ -271,9 +255,7 @@ class BTVI_PT_archives(bpy.types.Panel):
         for start in range(0, len(entry.path), 36):
             layout.label(text=entry.path[start:start+36])
         if entry.kind == "zft":
-            layout.prop(state, "configured")
-            if state.configured:
-                layout.prop(state, "config_index")
+            layout.prop(state, "config_index")
             layout.operator("btvi.import_lods", icon="IMPORT")
         if entry.digest:
             layout.label(text="Hash: " + entry.digest)

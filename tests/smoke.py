@@ -29,6 +29,41 @@ def choose(predicate):
     state.index = next(i for i, row in enumerate(addon.browser.session.rows) if predicate(row))
 
 
+def check_door(high):
+    """Pose a donor in memory and verify the opposite side stays at rest."""
+    import numpy as np
+    arm = next(o for o in high.objects if o.type == "ARMATURE")
+    door = arm.pose.bones["door_dside_f"]
+    assert door.parent.name == "door_droop_dside_f"
+    assert arm.data.bones["wheel_lf"].head_local.y > 0
+    assert arm.data.bones["wheel_lr"].head_local.y < 0
+    meshes = [o for o in high.objects if o.type == "MESH" and o.name.startswith("picador")]
+
+    def coords():
+        bpy.context.view_layer.update()
+        graph = bpy.context.evaluated_depsgraph_get()
+        result = []
+        for obj in meshes:
+            data = obj.evaluated_get(graph).data
+            xyz = np.empty(3 * len(data.vertices), np.float32)
+            data.vertices.foreach_get("co", xyz)
+            result.append(xyz.reshape(-1, 3))
+        return np.concatenate(result)
+
+    rest = coords()
+    initial = door.matrix_basis.copy()
+    try:
+        from mathutils import Matrix
+        door.matrix_basis = Matrix.Rotation(-0.3, 4, "Z")
+        moved = np.linalg.norm(coords() - rest, axis=1) > 0.001
+        print("Door probe", int(moved.sum()), "vertices moved")
+        assert moved.sum() > 100
+        assert not moved[rest[:, 0] > 0.3].any()
+    finally:
+        door.matrix_basis = initial
+    assert np.allclose(rest, coords(), atol=1e-5)
+
+
 def live_test(folder):
     state.game = folder
     browse("SCAN")
@@ -82,6 +117,7 @@ def live_test(folder):
             assert no_uv == (["fc34f08b"]*2 if i < 3 else []), no_uv
         print("Native", coll.name, count)
     high = parent.children[0]
+    check_door(high)
     mats = {m for obj in high.objects if obj.type=="MESH" for m in obj.data.materials}
     nodes = [n for m in mats for n in m.node_tree.nodes]
     assert all(n.image and n.image.packed_file for n in nodes if n.type=="TEX_IMAGE")

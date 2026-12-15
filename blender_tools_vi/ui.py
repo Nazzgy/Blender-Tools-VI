@@ -151,6 +151,9 @@ class BLENDER_TOOLS_VI_PT_models(bpy.types.Panel):
                     op = row.operator("btvi.show_lod", text=child["lod"], depress=not child.hide_viewport)
                     op.model = parent.name
                     op.level = child.name
+            if parent.get("btvi_donor") and parent.get("btvi_variants"):
+                op = box.operator("btvi.stock_clone", icon="EXPORT")
+                op.donor = parent["btvi_donor"]
 
 
 def register():

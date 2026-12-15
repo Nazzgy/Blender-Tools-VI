@@ -185,6 +185,7 @@ def load(context, session, state):
         parent.objects.link(anchor)
         parent.btvi_anchor = anchor
         parent["btvi_model"] = True
+        parent["btvi_donor"] = stem
         if car.variants:
             parent["btvi_configuration"] = car.config
             parent["btvi_variants"] = car.variants

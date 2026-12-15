@@ -1,6 +1,8 @@
 """Exercise the actual ZIP in a fresh Blender process."""
 
 import ast
+import hashlib
+import json
 import importlib
 import inspect
 import sys
@@ -96,6 +98,22 @@ def live_test(folder):
     assert bpy.ops.btvi.import_lods() == {"FINISHED"}, state.message
     parent = bpy.context.scene.collection.children["picador"]
     assert parent["btvi_configuration"] == 14 and parent["btvi_variants"] == 21
+    with TemporaryDirectory() as output:
+        assert bpy.ops.btvi.stock_clone(donor=parent["btvi_donor"], target="btvipic",
+                                        directory=output) == {"FINISHED"}
+        report = json.loads((Path(output) / "btvipic.btvi-clone.json").read_text())
+        assert report["model_key"] == "057143e075f87f7a"
+        assert report["planned_lod_order"] == ["btvipic_hi", "btvipic_mid", "btvipic"]
+        assert report["registry_trial"]["donor_preserved"]
+        assert report["registry_trial"]["candidate_resolved"]
+        assert not report["installed"] and not report["spawned"]
+        assert len(report["metadata_plan"]) == 3
+        with ZipFile(Path(output) / "btvipic.o6veh") as pack:
+            assert pack.testzip() is None
+            for entry in report["bodies"]:
+                raw = pack.read(entry["source"] + ".bin")
+                assert hashlib.sha256(raw).hexdigest() == entry["sha256"]
+        print("Verified offline stock copy and independent class registry lookups")
     expected = [("High",114308),("Mid",64841),("Low",17592),("Base",2444),
                 ("Batch",588),("Batch 2",294),("Batch 3",147)]
     assert [c["lod"] for c in parent.children] == [label for label,_ in expected]

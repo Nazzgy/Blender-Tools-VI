@@ -6,7 +6,7 @@ import bpy
 from bpy.props import (CollectionProperty, EnumProperty, IntProperty,
                        PointerProperty, StringProperty)
 
-from . import lods, rpf
+from . import lods, rpf, stock_clone
 
 
 class BTVI_Preferences(bpy.types.AddonPreferences):
@@ -210,6 +210,40 @@ class BTVI_OT_import_lods(bpy.types.Operator):
                 context.window.cursor_set("DEFAULT")
 
 
+class BTVI_OT_stock_clone(bpy.types.Operator):
+    bl_idname = "btvi.stock_clone"
+    bl_label = "Prepare Stock Copy"
+    bl_description = "Copy the original car fragments under a new package identity. No mesh edits or installation"
+    bl_options = {"INTERNAL"}
+    donor: StringProperty(options={"HIDDEN"})
+    target: StringProperty(name="New model name", maxlen=24)
+    directory: StringProperty(name="Output folder", subtype="DIR_PATH")
+
+    def invoke(self, context, event):
+        return context.window_manager.invoke_props_dialog(self, width=420)
+
+    def draw(self, context):
+        layout = self.layout
+        layout.label(text=f"Stock donor: {self.donor}", icon="INFO")
+        layout.label(text="Reads original files. Blender edits are excluded.")
+        layout.label(text="Offline only. Does not install or spawn a car.")
+        layout.prop(self, "target")
+        layout.prop(self, "directory")
+
+    def execute(self, context):
+        if not session.root or session.job or not self.directory:
+            self.report({"ERROR"}, "Scan the game and choose an output directory first")
+            return {"CANCELLED"}
+        try:
+            directory = Path(bpy.path.abspath(self.directory)).resolve()
+            result = stock_clone.prepare(session.root, self.donor, self.target, directory)
+        except Exception as exc:
+            self.report({"ERROR"}, str(exc))
+            return {"CANCELLED"}
+        self.report({"INFO"}, f"Prepared {result['target']}.o6veh · 0x{result['model_key']}")
+        return {"FINISHED"}
+
+
 class BTVI_PT_archives(bpy.types.Panel):
     bl_label = "RPF9 Explorer"
     bl_order = 1
@@ -271,7 +305,7 @@ class BTVI_PT_archives(bpy.types.Panel):
 
 
 CLASSES = (BTVI_Preferences, BTVI_Row, BTVI_State, BTVI_UL_files,
-           BTVI_OT_browse, BTVI_OT_import_lods, BTVI_PT_archives)
+           BTVI_OT_browse, BTVI_OT_import_lods, BTVI_OT_stock_clone, BTVI_PT_archives)
 
 
 def register():

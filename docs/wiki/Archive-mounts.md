@@ -37,3 +37,9 @@ python tools/mount_trial.py
 The trial checks the original PSIN round trip byte for byte. It uses two experimental IDs for a folder and an archive, appends them to the group containing the story pack, rebuilds the checksum and reads the result again. All 50 original map entries survived. The map grew to 52 entries and the selected list grew from 22 to 24. The offline resolver returned `pack/btvi/btvi.rpf` for `btvi:/`. Group selection and IDs are experimental. The trial writes no RPF and does not demonstrate engine acceptance.
 
 **Next test.** On an isolated copy, compare baseline startup, a valid unlisted archive and a declared archive. Record a game-side open and a unique resource lookup separately. A directory listing or a launcher scan is insufficient. Verify the donor still resolves, then test the new vehicle key, spawn both vehicles and compare the same configuration. See the [stock copy controls](Stock-copy-experiment.md).
+
+## AM-04 · Undeclared archive during story startup
+
+A byte-identical copy of the 5,632-byte story BVH pack was placed at `pack/btvi/btvi.rpf`. The optional ASI probe read its four-entry header from a script callback. Python resolved the setup, content and two change sets. The title trace included all 22 stock archive paths, including three requests for the original story BVH archive, and zero requests for the new path. This tests discovery of an unlisted duplicate only. The internal device name remained unchanged. No engine mount was demonstrated.
+
+Use an isolated copy of the warm cache and save profile. Record the test process and the absolute lab path. When handing a running test to a player, keep the session open until the player exits or explicitly asks to stop it. Clean up only the verified test artifacts after exit.

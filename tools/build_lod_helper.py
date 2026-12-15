@@ -27,6 +27,12 @@ def material_support(text):
     binding = text[start:text.index("\n}", start) + 2]
     binding = binding.replace("fn shader_maps", "fn btvi_maps").replace(
         "Vec<(u32, u64)>", "Vec<(usize, u32, u64)>").replace("out.push((p, t))", "out.push((i, p, t))")
+    # Preserve the shader identity even on untextured masks and wheel instances.
+    binding = binding.replace("        let (Some(texs), Some(params))", """
+        if let Ok(shader) = r.u32(s) {
+            out.push((i, 0, shader as u64));
+        }
+        let (Some(texs), Some(params))""")
     text = text.replace("pub struct Drawable {", "pub struct Drawable {\n    pub btvi_maps: Vec<(usize, u32, u64)>,")
     text = text.replace("Drawable { geometries, diffuse, bones,", """Drawable {
             btvi_maps: r.v(o + 0x10).map(|sg| btvi_maps(&r, sg)).unwrap_or_default(),

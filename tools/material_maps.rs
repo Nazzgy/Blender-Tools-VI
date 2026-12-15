@@ -4,8 +4,16 @@ pub fn write_maps(ds: &[Drawable], stores: &mut Stores, base: &Path) -> Result<(
     let mut bindings = Vec::new();
     for (di, drawable) in ds.iter().enumerate() {
         for &(si, param, hash) in &drawable.btvi_maps {
+            if param == 0 {
+                bindings.push(json!({"material":format!("drawable{di}_shader{si}"),
+                    "shader":format!("{hash:08x}")}));
+                continue;
+            }
             let usage = match param {
                 0x1E77_BF4C => "BumpTex",
+                0x2BB2_EDE8 => "Lyr0MaterialATex",
+                0x3463_94EA => "Lyr0DiffuseTex",
+                0x8E0D_63EE => "EmissiveTex",
                 0xC6F4_6E79 => "SpecularTex",
                 0x2C8D_7182 => "TintPaletteTex",
                 _ => continue,

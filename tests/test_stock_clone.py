@@ -11,6 +11,21 @@ from blender_tools_vi import stock_clone
 
 
 class CloneTests(unittest.TestCase):
+    @unittest.skipUnless(os.getenv("BTVI_TEST_GAME"), "Set BTVI_TEST_GAME for local data")
+    def test_preset_join_includes_shared_handling(self):
+        from blender_tools_vi import archive, vehicle, profiles
+        from tools.vehicle_reference import crosscheck
+        lib=archive.library(Path(os.environ["BTVI_TEST_GAME"]))
+        db=vehicle.load(lib,"lights_and_vehicleinfo")
+        presets={db.val(p+8):db.val(p+24,"Q") for p,_ in db.rows(0x78814510)}
+        models={archive.name64(n):n for n in lib.vehicles()}
+        matches=[(models[presets[db.val(p+16)]],p) for p,_ in db.rows(0x51019114)]
+        shared=[(stem,p) for stem,p in matches if db.val(p+20)!=profiles.joaat(stem)]
+        self.assertEqual(len(shared),156)
+        name,pos=shared[0]
+        self.assertIn(pos,[p for p,_ in vehicle.recipe_rows(db,name)])
+        self.assertEqual(crosscheck(lib,lib.vehicles())["identical_signatures"],3879)
+
     @unittest.skipUnless(os.getenv("BTVI_TEST_GAME"), "Set BTVI_TEST_GAME for local registry tests")
     def test_separate_pickup_registry(self):
         lib = stock_clone.archive.library(Path(os.environ["BTVI_TEST_GAME"]))

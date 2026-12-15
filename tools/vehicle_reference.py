@@ -77,7 +77,7 @@ def bindings(lib, name):
         "definition_64": by_name(info, 0x78814510, 0x9629979A, key, "Q"),
         "elements_64": by_name(info, 0x77F2B89E, 0x8605BF0E, key, "Q"),
         "variation_64": by_name(info, 0xFC1C7000, 0x9629979A, key, "Q"),
-        "recipes_32": by_name(info, 0x51019114, 0xFB1F80FF, joaat),
+        "recipes_32": sum(1 for _ in vehicle.recipe_rows(info,name)),
     }
     for kind, record in (("vehicleinfostr", 0xF14244FD), ("handlinginfo", 0xB027D799),
                          ("hullinfo", 0x9DB7742E)):
@@ -94,9 +94,7 @@ def recipe_links(lib, name, shared):
     data = vehicle.load(lib, name + "/vehicleinfo")
     local = {data.val(p+fields[0xE6E17F14]) for p,fields in data.rows(0x0CAEF606)}
     recipes = []
-    for pos, fields in data.rows(0x51019114):
-        if data.val(pos+fields[0xFB1F80FF]) != profiles.joaat(name):
-            continue
+    for pos, fields in vehicle.recipe_rows(data,name):
         parts = data.values(pos+fields[0xE89B8540])
         refs = set(parts)
         recipes.append(dict(
@@ -195,8 +193,10 @@ def inspect(lib, name, path):
 
 def recipe_signatures(db):
     """Compare field values, not table-relative offsets or coincidental row order."""
+    presets = {db.val(p+fields[0xE6E17F14]):db.val(p+fields[0x9629979A],"Q")
+               for p,fields in db.rows(0x78814510)}
     for pos, fields in db.rows(0x51019114):
-        yield (db.val(pos + fields[0xFB1F80FF]), db.val(pos + fields[0xE6E17F14]),
+        yield (presets[db.val(pos+fields[0x7204A391])],db.val(pos + fields[0xFB1F80FF]), db.val(pos + fields[0xE6E17F14]),
                db.val(pos + fields[0x5BDC13E3]), tuple(db.values(pos + fields[0xE89B8540])))
 
 

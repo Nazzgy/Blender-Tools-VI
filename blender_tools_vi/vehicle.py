@@ -18,6 +18,16 @@ def model_name(data, digest):
     return None
 
 
+def recipe_rows(info, stem):
+    """Join configurations by preset. Several models may share handling."""
+    model = archive.name64(stem)
+    presets = {info.val(p+fields[0xE6E17F14]) for p,fields in info.rows(0x78814510)
+               if info.val(p+fields[0x9629979A],"Q") == model}
+    for pos,fields in info.rows(0x51019114):
+        if info.val(pos+fields[0x7204A391]) in presets:
+            yield pos,fields
+
+
 class Vehicle:
     def __init__(self, lib, stem, config, textures):
         self.lib = lib
@@ -42,8 +52,7 @@ class Vehicle:
             self.profile = profiles.read(info,load(lib,"_common/assetlods"))
         except (KeyError,StopIteration,ValueError):
             self.warnings.append("No matching LOD profile")
-        recipes = [p for p,fields in info.rows(0x51019114)
-                   if info.val(p+fields[0xFB1F80FF]) == profiles.joaat(stem)]
+        recipes = [p for p,_ in recipe_rows(info,stem)]
         self.variants = len(recipes)
         if not recipes:
             return

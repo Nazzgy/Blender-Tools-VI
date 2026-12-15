@@ -10,9 +10,9 @@
 
 ## ID-02 · Separate and merged records agree on specific fields
 
-**Measured.** The same archive contains `lights_and_vehicleinfo.zmt`. Its structure `0x78814510`, member `0x9629979A`, contains all 327 model keys. The multiset of 3,879 recipe signatures matches the per-vehicle files, including repeated signatures. A signature compares model JOAAT, recipe ID, paint and the ordered part hashes. Other fields were not compared.
+**Measured.** The same archive contains `lights_and_vehicleinfo.zmt`. Its structure `0x78814510`, member `0x9629979A`, contains all 327 model keys. The multiset of 3,879 recipe signatures matches the per-vehicle files, including repeated signatures. A signature compares the model key reached through the preset, handling hash, recipe ID, paint and the ordered part hashes. Other fields were not compared.
 
-For the 143 cars the primary field `0xEC41BD9C` in structure `0xE59AA857` matched the stem's JOAAT every time. The adjacent `0x120E5836` did so 138 times. In Bison4 the latter matches Bison900. This field needs separate interpretation.
+The field IDs match case-sensitive hashes of `modelName` (+8), `txdName` (+40), `handlingId` (+172) and `gameName` (+176). All 327 handling IDs resolve to HandlingName in data/vehiclehandling. Every configuration joins a preset through +16 and its 64-bit model key. Only 3,723 of 3,879 configuration handling hashes match the model stem. Filtering by handling alone therefore loses 156 associations. Preserve a valid handling link when naming a copy. Verify the target model by the preset key, independently of its handling.
 
 **Open.** Runtime precedence is unknown. A controlled future test should vary one harmless visible field in one representation at a time in an isolated test package. Record which value survives a cold reload. Never infer registration from a successful file conversion.
 

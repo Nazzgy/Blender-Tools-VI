@@ -27,6 +27,25 @@ def fixture():
 
 @unittest.skipIf(np is None, "Run with Blender's Python for NumPy")
 class Dictionary(unittest.TestCase):
+    def test_isolated_rebind(self):
+        from blender_tools_vi.textures import Store
+        from blender_tools_vi.vehicle_texture import append_bc1, rebind_bc1
+        red = np.zeros((16,16,3), dtype=np.uint8)
+        red[:,:,0] = 255
+        source = append_bc1(fixture(), 40, 41, red)
+        blue = red[:, :, ::-1]
+        result = rebind_bc1(source, 40, fixture(), 40, blue)
+        self.assertEqual(source[288:336], result[288:336])
+        self.assertEqual(source[768:], result[768:len(source)])
+        with tempfile.TemporaryDirectory() as root:
+            p = Path(root) / "sample.ttpf"
+            p.write_bytes(result)
+            store = Store(p)
+            np.testing.assert_array_equal(store.pixels(40)[0,0], [0,0,255,255])
+            np.testing.assert_array_equal(store.pixels(41)[0,0], [255,0,0,255])
+        with self.assertRaises(ValueError):
+            rebind_bc1(source, 42, fixture(), 40, blue)
+
     def test_append(self):
         from blender_tools_vi.textures import Store
         from blender_tools_vi.vehicle_texture import append_bc1

@@ -78,6 +78,19 @@ def append_bc1(data, template_key, new_key, image):
     Only append to a sorted ETPF v634 dictionary with space in both indices.
     The auxiliary eight-byte field is copied verbatim from the template.
     """
+    return _write_bc1(data, None, data, template_key, new_key, image)
+
+
+def rebind_bc1(data, target_key, template, template_key, image):
+    """Redirect one existing key in a private copy. All consumers of that key see the change.
+
+    The template can be a read-only memory map of a different RDS5 pool.
+    No original chunks or other dictionary records are replaced.
+    """
+    return _write_bc1(data, target_key, template, template_key, None, image)
+
+
+def _directory(data, grow=False):
     if len(data) < 48 or len(data) % 256 or data[:4] != b"RDS5":
         raise ValueError("Invalid RDS5 header")
     count = struct.unpack_from("<I", data, 4)[0]
@@ -95,16 +108,35 @@ def append_bc1(data, template_key, new_key, image):
     rows = header + 16
     hashes, aux, tail = rows + 16*n, rows + 24*n, rows + 32*n
     end = tail + extra
-    if magic != b"ETPF" or version != 634 or n == 0 or end+32 > first or any(data[end:end+32]):
+    if magic != b"ETPF" or version != 634 or n == 0 or end > first:
+        raise ValueError("Invalid texture dictionary")
+    if grow and (end+32 > first or any(data[end:end+32])):
         raise ValueError("Unsupported or full texture dictionary")
     keys = np.frombuffer(data, "<u8", count=n, offset=hashes)
-    if np.any(keys[1:] <= keys[:-1]) or not int(keys[-1]) < new_key < 1 << 64:
+    if np.any(keys[1:] <= keys[:-1]) or np.any(pages[1:] <= pages[:-1]):
+        raise ValueError("Unsorted texture dictionary or page index")
+    return count, pages, header, keys, end
+
+
+def _write_bc1(data, target_key, template, template_key, new_key, image):
+    count, target_pages, header, keys, end = _directory(data, grow=new_key is not None)
+    base = int(target_pages[-1])
+    n = len(keys)
+    rows = header + 16
+    hashes, aux, tail = rows + 16*n, rows + 24*n, rows + 32*n
+    if new_key is not None and not int(keys[-1]) < new_key < 1 << 64:
         raise ValueError("A new key above all current keys is required")
-    found = np.flatnonzero(keys == template_key)
+    if new_key is None:
+        matches = np.flatnonzero(keys == target_key)
+        if len(matches) != 1:
+            raise ValueError("Missing target key")
+        target_offset = rows + 16*int(matches[0])
+    _, pages, template_header, template_keys, _ = _directory(template)
+    found = np.flatnonzero(template_keys == template_key)
     if len(found) != 1:
         raise ValueError("Unknown template")
     i = int(found[0])
-    a,b,c,d = struct.unpack_from("<4I", data, rows + i*16)
+    a,b,c,d = struct.unpack_from("<4I", template, template_header + 16 + i*16)
     w, h = (a & 16383)+1, ((a >> 14) & 16383)+1
     if image.shape[:2] != (h,w) or (b >> 3 & 127) != 72 or (b >> 10 & 2047) or (b >> 21 & 3) == 3:
         raise ValueError("Expected a matching two-dimensional sRGB BC1 template")
@@ -121,9 +153,12 @@ def append_bc1(data, template_key, new_key, image):
         raise ValueError("No room for new chunk offsets")
     out = bytearray(data)
     new_row = struct.pack("<4I", a, b, (c & ~0x1fffff) | base, d)
-    out[rows:end+32] = (data[rows:hashes] + new_row + data[hashes:aux] + struct.pack("<Q", new_key)
-                        + data[aux:tail] + data[aux+i*8:aux+i*8+8] + data[tail:end])
-    struct.pack_into("<I", out, header+8, n+1)
+    if new_key is None:
+        out[target_offset:target_offset+16] = new_row
+    else:
+        out[rows:end+32] = (data[rows:hashes] + new_row + data[hashes:aux] + struct.pack("<Q", new_key)
+                            + data[aux:tail] + data[aux+i*8:aux+i*8+8] + data[tail:end])
+        struct.pack_into("<I", out, header+8, n+1)
     struct.pack_into("<I", out, 4, count+extra_words)
     out[8:14] = (base*4096+len(raw)).to_bytes(6, "little")
     for j in range(lo, hi+1):

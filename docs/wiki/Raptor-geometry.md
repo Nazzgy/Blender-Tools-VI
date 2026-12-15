@@ -48,6 +48,24 @@ The experimental `append_bc1` helper builds a separate in-memory RDS5 image. It 
 
 When adapting a glass sample, keep its UV convention explicit. A value from the Blender-facing reader needs one V flip to reach storage. Supplying that V directly as a stored value selected an opaque part of the window texture in the test data.
 
+### Isolating the dashboard collision
+
+Changing the final byte of the key in the dictionary and both fragment references left the body black even with the original chunk locations. Redirecting the original dashboard key to newly appended chunks displayed the artwork again. This separates chunk placement from key resolution. It does not explain the engine's full lookup procedure.
+
+The private trial then scanned the virtual data of 25,885 entries in the 16 car archives for literal little-endian 64-bit references. The dashboard key appeared in 13 entries and a proposed detail map appeared in 20,264. Both would affect unrelated assets. A narrower key, `5bd8be4178ff7f9d`, appeared in 11 entries. Two were Picador High and Mid fragments. The other nine were three levels each of its tailgate and front fender badges. This census excludes other archives and indirect references.
+
+The preview reused that key and its associated 32-bit value in both material references. Both front doors displayed the livery. The original dashboard decoded identically. The donor badges remained visible, so their geometry needed a separate test. This is a private donor override, not independent vehicle registration.
+
+The Python function `rebind_bc1` returns a new database image. It uses a measured BC1 template for dimensions and mip layout, appends the image in new chunks and redirects one existing descriptor. Before staging, compare the complete key list and all non-target rows with the input. Verify the original payload region byte for byte and decode the image after writing. A successful test does not make the chosen key safe for other builds.
+
+### Keeping the texture visible
+
+The pickup archive's section 4 lists the same 11 consumers found by the literal reference scan. Replacing the nine badge drawables with loose files that contained degenerate triangles produced a black body with both 2048 and 1024 atlases. Their virtual sections were unchanged. In a separate run the badges stayed in the archive and the runner supplied only the nine edited geometry chunks through its local overlay. The 2048 atlas appeared on both sides, the window glass showed the occupant and the large tailgate lettering disappeared. This suggests that how a resource is streamed affects texture availability. The experiment did not establish the precise loading mechanism.
+
+The final private database retained all 776 keys, 775 unmodified descriptors and every original compressed payload byte. All nine instrument mips decoded identically to the original. The redirected badge key decoded to ten levels starting at 2048 × 2048. The game returned the same occupied vehicle handle in 31 checks. Compare both doors and the rear after each streaming change. A working spawn with a black body must fail the visual check.
+
+The test still uses the donor's vehicle streams. Optional props, wheels and the seated pose can differ from the source model. The static light bar and baked colour atlas do not validate flashing lights, a full interior material conversion or a native standalone texture registration.
+
 ## Checks for future experiments
 
 1. Keep the donor and all generated fragments outside the original installation. Record the hashes of the files staged for each run.

@@ -9,6 +9,13 @@ sys.path.insert(0, str(PACKAGE))
 
 
 class Standalone(unittest.TestCase):
+    def test_vehicle_names_have_packed_prefixes(self):
+        from archive import metadata_names, name64
+        # A preceding byte can be a valid letter. Only an exact path hash proves the stem.
+        index = {name64("inflatabletowring/vehicleinfo"), name64("picador/vehicleinfo")}
+        data = b"\x00Binflatabletowring\x00PICADOR\x00unrelated\x00"
+        self.assertEqual(metadata_names(data, index), {"inflatabletowring", "picador"})
+
     def test_python_only(self):
         for path in PACKAGE.rglob("*"):
             if not path.is_file() or "__pycache__" in path.parts:

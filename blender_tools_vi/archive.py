@@ -273,6 +273,7 @@ WHEELS = "levels/americas/vehicles/vehicles_wheels"
 BATCH = "levels/americas/props/batchslod/am_veh_batchlod"
 METADATA = "packs/base/data/vehicles/vehicle_metadata"
 COMMON = [WHEELS, BATCH, METADATA, "_common/assetlods", "common_vehicle",
+          "vehiclecontent", "lights_and_vehicleinfo", "textures/vehicle_common",
           "ttdb/globalduplicates.ztdup"] + [CARS + c for c in CATEGORIES]
 COMMON.extend("levels/americas/vehicles/vehicles_" + n for n in
               "motorbikes trucks boats_small boats_large buses mods_common police vans quads trailers flyers".split())
@@ -282,6 +283,18 @@ def normalize(name):
     value = name.replace("\\", "/")
     check(":" not in value and not any(x in (".","..","") for x in value.split("/")), "Unsafe path")
     return value
+
+
+def metadata_names(data, keys):
+    """Recognise names in a string pool, including a possible one-byte prefix."""
+    names = set()
+    for match in re.finditer(rb"([A-Za-z0-9_]{2,49})\0", data):
+        word = match[1].decode("ascii").lower()
+        for stem in (word, word[1:]):
+            if len(stem) >= 2 and name64(stem + "/vehicleinfo") in keys:
+                names.add(stem)
+                break
+    return names
 
 
 class Library:
@@ -342,18 +355,27 @@ class Library:
         names = set()
         loc = "packs.rpf/" + METADATA + ".rpf"
         path, base, size = self.locate(loc)
-        for rec in sorted(self.index(path,base,size), key=lambda r:r.offset):
+        entries = self.index(path, base, size)
+        # A content list is a source of candidates, never proof of a loadable model.
+        index = next((e for e in entries if e.kind == "zmt" and e.key == name64("vehiclecontent")), None)
+        known = set()
+        if index and index.size <= 2 << 20:
+            data = payload(self.root, path, base, index)
+            names.update(metadata_names(data, {e.key for e in entries if e.kind == "zmt" and e.virtual}))
+            for name in names:
+                self.add_car(name)
+                known.add(name64(name + "/vehicleinfo"))
+        for rec in sorted(entries, key=lambda r:r.offset):
+            if rec.key in known:
+                continue
             if rec.kind != "zmt" or not rec.virtual or rec.size > (2 << 20):
                 continue
             content = payload(self.root,path,base,rec)
             if b"\x57\xa8\x9a\xe5" not in content:
                 continue
-            for match in re.finditer(rb"([A-Za-z0-9_]{2,48})\0",content):
-                stem = match[1].decode().lower()
-                if name64(stem + "/vehicleinfo") == rec.key:
-                    self.add_car(stem)
-                    names.add(stem)
-                    break
+            for stem in metadata_names(content, {rec.key}):
+                self.add_car(stem)
+                names.add(stem)
         self.vehicle_names = names
         return names
 

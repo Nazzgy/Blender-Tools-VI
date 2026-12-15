@@ -4,6 +4,8 @@ Blender tools for artists preparing for the upcoming PC release of **Grand Theft
 Explore RPF9 archives, import car models and compare their levels of detail.
 **PC compatibility is unverified.** Resource layouts can change between builds.
 
+**[Vehicle research wiki](docs/wiki/Home.md)** · [Collision shapes](docs/wiki/Fragment-physics.md) · [Joints and damage](docs/wiki/Joints-and-damage.md) · [Hull grids](docs/wiki/Hull-grids.md)
+
 Preparing your own car? Start with [the donor measurement and rig guide](docs/vehicle-reference.md).
 It includes a repeatable comparison across stock cars and the checks still needed
 before a separate in-game vehicle can be considered working.

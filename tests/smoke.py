@@ -81,7 +81,11 @@ def live_test(folder):
             assert all(img.packed_file and img.colorspace_settings.name == "Non-Color" for img in maps)
             assert all(max(img.pixels[:4096][2::4]) > 0.6 for img in maps)
             spec = [n for m in mats for n in m.node_tree.nodes if n.label.startswith("SpecularTex")]
-            assert spec and all(n.image.packed_file and not n.outputs["Color"].is_linked for n in spec)
+            assert spec and all(n.image.packed_file for n in spec)
+            assert any(n.outputs["Color"].is_linked for n in spec)
+            for mat in mats:
+                if mat.get("btvi_shader") in addon.browser.lods.materials.MASKS:
+                    assert any(n.type == "BSDF_TRANSPARENT" for n in mat.node_tree.nodes)
             print("Verified packed map bindings", len(normals), len(spec))
         if coll["lod"] == "Low":
             # Count only the fragment, excluding the separately supplied wheels.
@@ -131,6 +135,22 @@ def live_test(folder):
     assert state.rows[state.index].name == "picador_hi.zft"
     assert addon.browser.session.stack[-1].endswith("vehicles_cars_pickup.rpf")
     print("Located", state.rows[state.index].name)
+    if os.getenv("BTVI_SIXNG") and os.getenv("BTVI_WORK"):
+        options = (Path(os.environ["BTVI_SIXNG"]), Path(os.environ["BTVI_WORK"]), 14)
+        parent = addon.browser.lods.load(bpy.context, addon.browser.session, state, addon.browser.rpf.DEFAULT, options)
+        assert parent["btvi_configuration"] == 14
+        assert [c["lod"] for c in parent.children] == ["High", "Mid", "Low", "Base", "Batch"]
+        high = parent.children[0]
+        assert high["btvi_surfaces"] > 0
+        mats = {m for obj in high.all_objects if obj.type == "MESH" for m in obj.data.materials if m}
+        assert any("VI Low" in o.data.attributes for o in high.all_objects if o.type == "MESH")
+        assert any(n.label == "Part surface range" for m in mats for n in m.node_tree.nodes)
+        assert any(n.label == "SpecularTex" and n.outputs["Color"].is_linked
+                   for m in mats for n in m.node_tree.nodes)
+        assert all(n.image.packed_file for m in mats for n in m.node_tree.nodes
+                   if n.type == "TEX_IMAGE" and n.image)
+        print("Verified configured Picador and packed shader maps", high["btvi_surfaces"])
+        bpy.data.batch_remove(ids=list((set(bpy.data.objects)-before) | (set(bpy.data.collections)-collections)))
 
 
 archive = Path(sys.argv[sys.argv.index("--") + 1])

@@ -151,6 +151,7 @@ class Record:
     chunks: tuple
     cipher: bytes
     deflated: bool
+    resource_flags: int | None = None
 
 
 def chunks(data, at):
@@ -186,8 +187,11 @@ def records(data, desc, length):
                 pos[field] = base + stride*k
         digest = number(data, pos[0x73BCB72DCE74F11F], "Q")
         virtual = 0
+        resource_flags = None
         if 0xBA180AFB232D1B4B in pos:
             a,b,stored,off,kind,flag = struct.unpack_from("<4IBB", data, pos[0xBA180AFB232D1B4B])
+            # Keep both page words intact. The size calculation below discards flags.
+            resource_flags = a | (b << 32)
             virtual = a & 0x7FFFFFF0
             size = virtual + (b & ~15)
         elif 0x33F70DFAF2C50989 in pos:
@@ -205,7 +209,8 @@ def records(data, desc, length):
         enc = pos.get(0x286030A358A789FB)
         ext = TYPES[kind] if kind < len(TYPES) else "" if kind == 255 else f"type{kind}"
         yield Record(digest, ext, off*16, stored*16, size, virtual,
-                     tuple(chunks(data,chunk)) if chunk else (), bytes(data[enc:enc+64]) if enc else b"", bool(flag))
+                     tuple(chunks(data,chunk)) if chunk else (), bytes(data[enc:enc+64]) if enc else b"",
+                     bool(flag), resource_flags)
 
 
 def directory(root, path, offset=0, length=None):

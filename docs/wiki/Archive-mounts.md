@@ -91,3 +91,9 @@ The launcher's file overlay delivered an external, same-size lights_and_vehiclei
 | btvipic | Unknown | Unknown |
 
 Vehicle means the engine returned true for all three model checks. The High control also returned vehicle kind 1 in Kerosene with all three tables supplied. An attempted High spawn ended in a crash before an entity could be verified. Keep this control read-only. Distinguish the model directory, the streaming resource and the assembled car in all future tests.
+
+## AM-11 · Separate missing configuration from a failed spawn
+
+The first High definition had no matching preset, configuration or variation. The next one had a matching preset, 21 configurations and 15 variations. Every configuration used the same ordered part list as its donor and reached the donor's chassis. The engine reported that the High model loaded, yet creation still terminated the session. A donor-only Kerosene run created a vehicle with the exact original Picador key. The spawn test itself therefore works for a stock car.
+
+Check that the requested model key occupies the Base position of its own LOD set and that all three fragment keys resolve in native streaming. The High control failed the first check. The independent btvipic LOD test passed the first and failed the second. Neither should be presented as a verified new vehicle.

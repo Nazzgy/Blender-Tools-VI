@@ -1,4 +1,7 @@
 """Opaque BC1 vehicle texture payloads. Does not write any archives or game files."""
+import struct
+import zlib
+
 import numpy as np
 
 from . import textures
@@ -67,3 +70,76 @@ def encode_mips(image, mode, mips, non_tail):
         target = np.frombuffer(raw, np.uint8, count=length, offset=start).reshape(-1, unit)
         target[address] = _bc1(padded)
     return bytes(raw)
+
+
+def append_bc1(data, template_key, new_key, image):
+    """Return a separate RDS5 image using the template's tile and chunk geometry.
+
+    Only append to a sorted ETPF v634 dictionary with space in both indices.
+    The auxiliary eight-byte field is copied verbatim from the template.
+    """
+    if len(data) < 48 or len(data) % 256 or data[:4] != b"RDS5":
+        raise ValueError("Invalid RDS5 header")
+    count = struct.unpack_from("<I", data, 4)[0]
+    if count < 3 or 16 + 8*count > len(data):
+        raise ValueError("Invalid chunk count")
+    words = np.frombuffer(data, "<u8", count=count, offset=16)
+    pages = (words[1:] >> 30) & 0x3fffff
+    header, first = [(int(word) & 0xffffff)*256 for word in words[:2]]
+    base = int(pages[-1])
+    if not 16 + 8*count <= header < header+16 <= first < len(data):
+        raise ValueError("Invalid directory offsets")
+    if (int(words[-1]) & 0xffffff)*256 != len(data) or int.from_bytes(data[8:14], "little") != base*4096:
+        raise ValueError("Unexpected end of texture storage")
+    magic, version, n, extra = struct.unpack_from("<4sIII", data, header)
+    rows = header + 16
+    hashes, aux, tail = rows + 16*n, rows + 24*n, rows + 32*n
+    end = tail + extra
+    if magic != b"ETPF" or version != 634 or n == 0 or end+32 > first or any(data[end:end+32]):
+        raise ValueError("Unsupported or full texture dictionary")
+    keys = np.frombuffer(data, "<u8", count=n, offset=hashes)
+    if np.any(keys[1:] <= keys[:-1]) or not int(keys[-1]) < new_key < 1 << 64:
+        raise ValueError("A new key above all current keys is required")
+    found = np.flatnonzero(keys == template_key)
+    if len(found) != 1:
+        raise ValueError("Unknown template")
+    i = int(found[0])
+    a,b,c,d = struct.unpack_from("<4I", data, rows + i*16)
+    w, h = (a & 16383)+1, ((a >> 14) & 16383)+1
+    if image.shape[:2] != (h,w) or (b >> 3 & 127) != 72 or (b >> 10 & 2047) or (b >> 21 & 3) == 3:
+        raise ValueError("Expected a matching two-dimensional sRGB BC1 template")
+    raw = encode_mips(image, b >> 24 & 15, max(1, (a >> 28)+(b & 7)), b & 7)
+    start = c & 0x1fffff
+    stop = start + len(raw)//4096
+    lo, hi = map(int, pages.searchsorted([start, stop]))
+    if hi >= len(pages) or pages[lo] != start or pages[hi] != stop or np.any(pages[1:] <= pages[:-1]):
+        raise ValueError("Template must span complete chunks")
+    extra_words = hi-lo
+    index_end = 16 + 8*count
+    if (base + stop-start >= 1 << 21 or index_end+8*extra_words > header
+            or any(data[index_end:index_end+8*extra_words])):
+        raise ValueError("No room for new chunk offsets")
+    out = bytearray(data)
+    new_row = struct.pack("<4I", a, b, (c & ~0x1fffff) | base, d)
+    out[rows:end+32] = (data[rows:hashes] + new_row + data[hashes:aux] + struct.pack("<Q", new_key)
+                        + data[aux:tail] + data[aux+i*8:aux+i*8+8] + data[tail:end])
+    struct.pack_into("<I", out, header+8, n+1)
+    struct.pack_into("<I", out, 4, count+extra_words)
+    out[8:14] = (base*4096+len(raw)).to_bytes(6, "little")
+    for j in range(lo, hi+1):
+        address = len(out)//256
+        if address >= 1 << 24:
+            raise ValueError("Texture data exceeds address space")
+        page = int(pages[j])-start
+        padding = 0
+        if j < hi:
+            length = (int(pages[j+1])-int(pages[j]))*4096
+            if length > 16 << 20:
+                raise ValueError("Oversized chunk")
+            packed = zlib.compress(raw[page*4096:page*4096+length], 9)
+            padding = -len(packed) % 256
+            out.extend(packed)
+            out.extend(bytes(padding))
+        value = (padding << 52) | ((base+page) << 30) | (8 << 26) | address
+        struct.pack_into("<Q", out, index_end-8+8*(j-lo), value)
+    return bytes(out)

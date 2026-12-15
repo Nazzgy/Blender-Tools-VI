@@ -43,3 +43,9 @@ The trial checks the original PSIN round trip byte for byte. It uses two experim
 A byte-identical copy of the 5,632-byte story BVH pack was placed at `pack/btvi/btvi.rpf`. The optional ASI probe read its four-entry header from a script callback. Python resolved the setup, content and two change sets. The title trace included all 22 stock archive paths, including three requests for the original story BVH archive, and zero requests for the new path. This tests discovery of an unlisted duplicate only. The internal device name remained unchanged. No engine mount was demonstrated.
 
 Use an isolated copy of the warm cache and save profile. Record the test process and the absolute lab path. When handing a running test to a player, keep the session open until the player exits or explicitly asks to stop it. Clean up only the verified test artifacts after exit.
+
+## AM-05 · Renamed Picador in the plugin registry
+
+The [loader preview](https://github.com/Nazzgy/RPF-Loader-VI/releases/tag/v0.1.0-alpha.1) served three local body payloads under the new keys. The Kerosene test read 714,768 bytes for base, 6,327,904 for mid and 7,152,944 for high. The original key returned vehicle kind 1. The candidate key returned unknown kind -1. After a six-second request timeout the spawn returned code 2 with no entity. No candidate was added to the menu list.
+
+Only the plugin held the renamed bodies. The engine class registry simulation stayed offline. This result establishes that plugin lookup alone was insufficient. It cannot establish whether the same bodies would render correctly after native registration. Keep the donor as a positive control and require a distinct entity handle before testing physics.

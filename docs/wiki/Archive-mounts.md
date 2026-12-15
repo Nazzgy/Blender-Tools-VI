@@ -70,3 +70,11 @@ The title queried `pack/story000/data/content.xml` even when it was absent. A te
 ## AM-08 · Candidate model definition
 
 A separate definition renamed 413 local identifiers, kept 21 configurations and referenced the three renamed metadata companions. The plugin-side vehiclecontent image listed `btvi_pic_info` after the two stock definitions. The game did not recognize the new key. In a separate trial a VEHICLE_METADATA_FILE entry for `$(target)/btvi_catalog` in the story VFX change set produced no observed title-side request for the catalog. Startup reached story scripts. The experiment therefore did not test whether the engine would accept the definition itself. The vehicle registration phase and required container format remain open.
+
+## AM-09 · Does a story group reach base vehicle initialization?
+
+A local story manifest assigned separate stock RPF controls and separate metadata paths to three change sets. Each definition path appeared three times. The control in GROUP_DEFAULT appeared six times. Neither control in INIT_LEVEL_WITH_MAP_UNLOADED_PRE or INIT_LEVEL_WITH_MAP_UNLOADED appeared. None of the three catalog paths appeared. These groups belong to a different pack from the original core_vehicle and core_vehicle_nonrpf groups. Matching a group name alone did not reproduce core startup in this test.
+
+A second run kept the original VFX entries and appended six lookup-only references under data/vehicles. The title requested the stock ptfxassetinfo.zmt control. No title path was logged for VEHICLE_METADATA_FILE with explicit .meta or .zmt, VEHICLE_VARIATION_FILE, STREAMING_FILE with .zmt or .zft, or MODEL_INDICES_FILE. The test did not supply files at the six paths. The trace covers host path requests only. A lookup served entirely within the engine would be invisible here.
+
+Both runs reached story scripts. The stock donor remained a vehicle, the candidate remained unknown, and the spawn returned 2 with no entity. Further registration research needs evidence of a consumer for new vehicle definitions before another body-format trial.

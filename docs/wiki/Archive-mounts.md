@@ -78,3 +78,16 @@ A local story manifest assigned separate stock RPF controls and separate metadat
 A second run kept the original VFX entries and appended six lookup-only references under data/vehicles. The title requested the stock ptfxassetinfo.zmt control. No title path was logged for VEHICLE_METADATA_FILE with explicit .meta or .zmt, VEHICLE_VARIATION_FILE, STREAMING_FILE with .zmt or .zft, or MODEL_INDICES_FILE. The test did not supply files at the six paths. The trace covers host path requests only. A lookup served entirely within the engine would be invisible here.
 
 Both runs reached story scripts. The stock donor remained a vehicle, the candidate remained unknown, and the spawn returned 2 with no entity. Further registration research needs evidence of a consumer for new vehicle definitions before another body-format trial.
+
+## AM-10 · The merged model list can change native catalog answers
+
+The launcher's file overlay delivered an external, same-size lights_and_vehicleinfo resource. A paired test added two definitions based on the same Picador record. One key already existed as a fragment in the stock pickup archive. The other existed only in the plugin. No menu aliases were added.
+
+| Key | Stock catalog | With the merged resource only |
+| --- | --- | --- |
+| picador | Vehicle | Vehicle |
+| picador_hi | Unknown | Vehicle |
+| picador_mid | Unknown | Unknown |
+| btvipic | Unknown | Unknown |
+
+Vehicle means the engine returned true for all three model checks. The High control also returned vehicle kind 1 in Kerosene with all three tables supplied. An attempted High spawn ended in a crash before an entity could be verified. Keep this control read-only. Distinguish the model directory, the streaming resource and the assembled car in all future tests.

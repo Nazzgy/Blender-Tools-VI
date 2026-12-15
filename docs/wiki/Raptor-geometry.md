@@ -66,6 +66,16 @@ The final private database retained all 776 keys, 775 unmodified descriptors and
 
 The test still uses the donor's vehicle streams. Optional props, wheels and the seated pose can differ from the source model. The static light bar and baked colour atlas do not validate flashing lights, a full interior material conversion or a native standalone texture registration.
 
+## Material study
+
+The [optional Blender study](../../samples/raptor/README.md#optional-material-study) keeps a separate window material so adjusting the glass does not change the emergency lenses. The material inventory is embedded in the scene. The study keeps connected roughness, metallic and normal maps. The constants for unconnected inputs are authoring choices.
+
+The test asset uses UV layers 0, 3 and 5 for image nodes. Its dashboard and seat materials use different UV sets on different objects. Resolve each named layer against the mesh before dropping channels or combining UV islands. For tangent-space normal maps, use the same layer for the texture and the normal node. One detail image has an additional axis-aligned Point mapping. The [UV resolver](../../blender_tools_vi/vehicle_uv.py) returns its scale and offset so they can be applied before the V flip. Reject unsupported transforms rather than silently selecting the first UV.
+
+The revised 2048 × 2048 game atlas reserves the top half for the front doors, four rows of detail tiles in the next quarter and four larger tiles in the bottom quarter. The private test packed 41 additional colour images, including upholstery, instruments and floor materials. Densely repeated patterns are filtered into small tiles, which costs fine detail. The carrier shader samples colour. The Blender roughness and normal inputs do not automatically become individual game maps.
+
+The near geometry readback counted 22,828 atlas triangles, 6,115 donor-surface triangles and 1,687 glass triangles. The reduced slot counted 4,377, 1,228 and 338 respectively. On this donor, surface 2 made the bed and wheel arches appear metallic. Switching the untextured bed trim to 126 removed that reflection. Do not copy these numbers to a different donor without checking its surface table.
+
 ## Checks for future experiments
 
 1. Keep the donor and all generated fragments outside the original installation. Record the hashes of the files staged for each run.

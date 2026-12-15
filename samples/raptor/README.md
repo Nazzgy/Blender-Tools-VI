@@ -54,3 +54,14 @@ $Blender = 'C:\Path\To\blender.exe'
 To check the supplied scene without rebuilding, pass a dot as the final argument to check.py. The check reopens the scene, verifies packed images against the separate files and exercises 11 moving bones at four levels. Background mode keeps your current Blender session untouched.
 
 The builder targets one GLB revision. Compare Get-FileHash output with the source in measurements.json before rebuilding. If it differs, review the new hierarchy and update the part map and measurements together. Do not remove the revision check to force a different file through.
+
+## Optional material study
+
+From this repository directory, run the following against the rebuilt sample. Choose a new output folder. The script keeps the source scene intact and copies the packed textures, credit and measurement files beside the new scene.
+
+```powershell
+& $Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python refine_materials.py -- output/Raptor.blend study/Raptor.blend
+& $Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python check.py -- study
+```
+
+In the Shader Editor, select the labelled Principled BSDF to edit the finish. Trim uses a Multiply node so the source vertex colours remain editable. The window material is separate from the emergency lenses. The Text Editor contains a material inventory under `Material study.json`. These settings preview the surfaces in Blender. The [game experiment](../../docs/wiki/Raptor-geometry.md) uses separate material bindings and a reduced colour atlas.

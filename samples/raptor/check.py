@@ -10,6 +10,23 @@ path=Path(sys.argv[sys.argv.index("--")+1])
 bpy.ops.wm.open_mainfile(filepath=str(path/"Raptor.blend"),load_ui=False)
 report=json.loads((path/"measurements.json").read_text(encoding="utf-8"))
 rig=bpy.data.objects["Raptor | Rig"]
+study = bpy.data.texts.get("Material study.json")
+if study:
+    inventory = json.loads(study.as_string())
+    assert inventory["glass.006"]["surface"] == "Lens unchanged"
+    assert inventory["glass.006 | Windows"]["surface"] == "Glass"
+    for label in ("b55.001", "blackish.001"):
+        assert any(n.label == "VI | Trim tint" for n in bpy.data.materials[label].node_tree.nodes)
+    for label, item in inventory.items():
+        mat = bpy.data.materials[label]
+        for node in mat.node_tree.nodes:
+            if node.type == "NORMAL_MAP" and node.inputs["Color"].is_linked:
+                source = node.inputs["Color"].links[0].from_node
+                if source.type == "TEX_IMAGE" and source.inputs["Vector"].is_linked:
+                    coord = source.inputs["Vector"].links[0].from_node
+                    if coord.type == "UVMAP" and item["surface"] != "Lighting":
+                        assert node.uv_map == coord.uv_map, label
+    print("PASS: verified the material study, window separation, trim and normal map UVs.")
 assert len(rig.data.bones)==12
 assert report["triangles"]["High"]==657791
 counts=[]

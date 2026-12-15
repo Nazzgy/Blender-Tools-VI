@@ -6,6 +6,7 @@ A working notebook for vehicle authors. Each page separates the bytes we read, w
 | --- | --- |
 | What should I measure before fitting my own car? | [Choosing a donor](https://github.com/Nazzgy/Blender-Tools-VI/blob/main/docs/vehicle-reference.md) |
 | What makes a model distinct from a recipe? | [Identity and registration](Identity-and-registration.md) |
+| Can we stage an unchanged car with a new key? | [Stock copy experiment](Stock-copy-experiment.md) |
 | How do bones, fragment groups and collision shapes relate? | [Fragment physics](Fragment-physics.md) |
 | Which moving parts have explicit limits? | [Joints and damage](Joints-and-damage.md) |
 | Is hullinfo the same as the fragment collision? | [Hull grids](Hull-grids.md) |

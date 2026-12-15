@@ -12,7 +12,7 @@ before a separate in-game vehicle can be considered working.
 
 ## Standalone extension
 
-Version 0.8.1 runs entirely inside Blender. The install ZIP contains only Python
+Version 0.9.0 runs entirely inside Blender. The install ZIP contains only Python
 modules and the extension manifest. It uses Blender's bundled Python, NumPy,
 mathutils and bpy. No helper programs, native plugins, downloaded indexes,
 external Python environment or model converters are needed.
@@ -26,7 +26,7 @@ The archive layout is build-specific. An unsupported installation may fail to op
 
 1. Use Blender 4.5 LTS. In **Edit → Preferences → Add-ons**, open the menu
    and choose **Install from Disk**.
-2. Select `blender_tools_vi-0.8.1.zip` and enable **Blender Tools VI**.
+2. Select `blender_tools_vi-0.9.0.zip` and enable **Blender Tools VI**.
    To make the ZIP from source, see [Build and test](#build-and-test).
 3. In the 3D Viewport press **N** and open the **Blender Tools VI** tab.
    Choose the game installation root in **RPF9 Explorer** and click **Scan folder**.
@@ -50,6 +50,15 @@ against archive hashes. Unknown entries remain accessible by hash. Search covers
 the top level and recognised nested archives, not every unnamed archive.
 **Extract selected** saves one decoded entry to an existing folder outside the
 game installation without overwriting files. The in-memory entry limit is 512 MiB.
+
+## Offline stock copy
+
+**Model Inspector → Prepare Stock Copy** packages the original three car
+fragments under a new candidate identity and verifies a temporary class registry
+in memory. This reads the original files again and excludes edits made in Blender.
+Keep the resulting pack private. It contains game data. No installation or spawn
+is performed. Read the [stock copy experiment](docs/wiki/Stock-copy-experiment.md)
+before using any third-party installer, especially its donor redirect warning.
 
 ## Level of detail
 

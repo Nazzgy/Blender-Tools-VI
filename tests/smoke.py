@@ -87,6 +87,35 @@ def live_test(folder):
     assert all(n.image and n.image.packed_file for n in nodes if n.type=="TEX_IMAGE")
     assert any(n.label=="SpecularTex" and n.outputs["Color"].is_linked for n in nodes)
     assert addon.browser.lods.profiles.joaat("lyr0normaltex") == 0x84C69350
+    # Single-mip constants start at zero, even when they could fit in a shared tail.
+    from blender_tools_vi.textures import layout
+    assert layout(4,4,71,1,1,0)[0][0][5:7] == (0,0)
+    assert layout(4,4,71,1,2,0)[0][0][5:7] == (16,0)
+    maps = {n.label: n for n in nodes if n.type == "TEX_IMAGE" and n.image}
+    assert any(n.type=="TEX_IMAGE" and n.label=="Lyr0DiffuseTex" and tuple(n.image.size)==(2048,2048)
+               and n.outputs["Color"].is_linked for n in nodes)
+    assert tuple(maps["0x7BACE7BD (reference)"].image.size)==(1024,1024)
+    assert "Vehicle palette" in maps
+    import numpy as np
+    from blender_tools_vi.textures import Textures
+    stores = Textures(addon.browser.rpf.archive.library(Path(folder)))
+    constant = stores.pixels(0x7FD6C9A44A32F22C)
+    assert constant.shape == (4,4,4) and constant[0,0].tolist() == [129,125,255,255]
+    samples = {}
+    for store in stores.stores:
+        codecs = (store.words[:-1] >> 26) & 15
+        lengths = np.diff(store.pages)
+        for codec in (1,3,4,5,6,7):
+            matches = np.flatnonzero(codecs == codec)
+            if matches.size:
+                j = int(matches[np.argmin(lengths[matches])])
+                if codec not in samples or samples[codec][0] > lengths[j]:
+                    samples[codec] = (int(lengths[j]), store, j)
+    assert set(samples) == {1,3,4,5,6,7}
+    for size,store,j in samples.values():
+        assert len(store.chunk(j)) == size*4096
+    print("Verified BCPack page types", sorted(samples))
+    print("Verified packed BC7 maps, palette and texture references",parent.get("btvi_missing_textures"))
     assert any(n.label=="Part surface range" for n in nodes)
     assert any(n.type=="NORMAL_MAP" and n.outputs["Normal"].is_linked for n in nodes)
     assert tuple(parent["btvi_limits"]) == (8,25,65)

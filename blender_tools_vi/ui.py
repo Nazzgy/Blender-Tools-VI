@@ -117,6 +117,9 @@ class BLENDER_TOOLS_VI_PT_models(bpy.types.Panel):
             box.label(text=parent.name, icon="OUTLINER_COLLECTION")
             if "btvi_configuration" in parent:
                 box.label(text=f"Vehicle configuration {parent['btvi_configuration']}")
+            if parent.get("btvi_missing_textures"):
+                count = len(parent["btvi_missing_textures"].split(", "))
+                box.label(text=f"Unresolved texture IDs: {count}", icon="INFO")
             if parent.get("btvi_notes"):
                 box.label(text=parent["btvi_notes"],icon="INFO")
             if "btvi_limits" in parent:

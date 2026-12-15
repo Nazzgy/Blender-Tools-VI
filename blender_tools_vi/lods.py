@@ -211,6 +211,8 @@ def load(context, session, state):
         if model:
             for slot,label in enumerate(("Batch","Batch 2","Batch 3","Batch 4")):
                 import_level(context,parent,car,model,slot,label,batch+"/"+stem+"_batchlod.zdr","_batchlod")
+        if car.textures.missing:
+            parent["btvi_missing_textures"] = ", ".join(f"{h:016x}" for h in sorted(car.textures.missing))
         parent["btvi_notes"] = ", ".join(sorted(set(car.warnings)))
         context.view_layer.update()
         meshes = [o for o in parent.children[0].objects if o.type=="MESH"]

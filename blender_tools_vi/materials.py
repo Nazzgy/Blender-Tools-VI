@@ -105,8 +105,11 @@ def image_node(textures, key, color, label, tree, shader, y):
         if pixels is None or isinstance(pixels,list):
             return None
         h,w = pixels.shape[:2]
-        rgba = np.flipud(pixels).astype(np.float32)/255
-        img = bpy.data.images.new(f"{label} {key:016x}",w,h,alpha=True,is_data=not color)
+        is_float = pixels.dtype.kind == "f"
+        rgba = np.flipud(pixels).astype(np.float32)
+        if not is_float:
+            rgba /= 255
+        img = bpy.data.images.new(f"{label} {key:016x}",w,h,alpha=True,is_data=not color,float_buffer=is_float)
         img.alpha_mode = "CHANNEL_PACKED"
         img.colorspace_settings.name = "sRGB" if color else "Non-Color"
         if color:
@@ -121,11 +124,53 @@ def image_node(textures, key, color, label, tree, shader, y):
     return tex
 
 
+def palette_nodes(vehicle, maps, tree, shader, paint):
+    if not isinstance(vehicle.palette, list):
+        return
+    detail = image_node(vehicle.textures, maps.get(0x346394EA), False, "Lyr0DiffuseTex", tree, shader, 720)
+    if not detail:
+        return
+    detail.location = shader.location + Vector((-1620, 800))
+    split = node(tree, "ShaderNodeSeparateColor", shader, "Tone from green", -1250, 830)
+    tree.links.new(detail.outputs["Color"], split.inputs[0])
+    source = node(tree, "ShaderNodeAttribute", shader, "Palette row and mask", -1530, 440)
+    source.attribute_name = "VI Palette"
+    channels = node(tree, "ShaderNodeSeparateXYZ", shader, "Row / use palette", -1250, 430)
+    tree.links.new(source.outputs["Vector"], channels.inputs[0])
+    uv = node(tree, "ShaderNodeCombineXYZ", shader, "Palette UV", -1020, 660)
+    tree.links.new(split.outputs[1], uv.inputs[0])
+    tree.links.new(channels.outputs[0], uv.inputs[1])
+    images = vehicle.textures.images
+    if "palette" not in images:
+        pixels = np.vstack(vehicle.palette)
+        height,width = pixels.shape[:2]
+        image = bpy.data.images.new("VI Vehicle Palette",width,height,alpha=True,is_data=True)
+        image.colorspace_settings.name = "Non-Color"
+        image.alpha_mode = "CHANNEL_PACKED"
+        image.pixels.foreach_set((np.flipud(pixels).astype(np.float32)/255).ravel())
+        image.pack()
+        images["palette"] = image
+    tex = node(tree, "ShaderNodeTexImage", shader, "Vehicle palette", -810, 760)
+    tex.image = images["palette"]
+    tex.extension = "EXTEND"
+    mix = node(tree, "ShaderNodeMixRGB", shader, "Part or palette", -290, 530)
+    tree.links.new(uv.outputs[0],tex.inputs[0])
+    tree.links.new(channels.outputs[1],mix.inputs[0])
+    tree.links.new(paint.outputs["Color"],mix.inputs[1])
+    tree.links.new(tex.outputs["Color"],mix.inputs[2])
+    tree.links.new(mix.outputs[0],shader.inputs["Base Color"])
+
+
 def create(vehicle, effect_id, maps, label):
     key = f"{effect_id:08x}"
     mat = bpy.data.materials.new(f"{label} | {key}")
     mat.use_nodes = True
     mat["btvi_shader"] = key
+    for parameter, image in maps.items():
+        name = "TintPaletteTex" if parameter == 0x2C8D7182 else f"{parameter:08x}"
+        mat["btvi_tex_" + name] = f"{image:016x}"
+        if not vehicle.textures.contains(image):
+            vehicle.textures.missing.add(image)
     tree = mat.node_tree
     bs = next(n for n in tree.nodes if n.type=="BSDF_PRINCIPLED")
     bs.inputs["Base Color"].default_value = (.16,.16,.17,1)
@@ -139,6 +184,7 @@ def create(vehicle, effect_id, maps, label):
         paint = node(tree,"ShaderNodeVertexColor",bs,"Part colour",-540,260)
         paint.layer_name = "VI Paint"
         tree.links.new(paint.outputs["Color"],bs.inputs["Base Color"])
+        palette_nodes(vehicle,maps,tree,bs,paint)
         surface = image_node(tex,maps.get(0x2BB2EDE8),False,"Layer 0",tree,bs,-820)
         if surface:
             layered(tree,bs,surface)
@@ -161,6 +207,11 @@ def create(vehicle, effect_id, maps, label):
         bump = node(tree,"ShaderNodeNormalMap",bs,"Tangent normal",-470,-130)
         tree.links.new(normal.outputs["Color"],bump.inputs["Color"])
         tree.links.new(bump.outputs["Normal"],bs.inputs["Normal"])
+    # Keep the shared texture available for inspection, without guessing a socket.
+    if 0x7BACE7BD in maps:
+        extra = image_node(tex,maps[0x7BACE7BD],False,"0x7BACE7BD (reference)",tree,bs,-1410)
+        if extra:
+            extra.hide = True
     mat.diffuse_color = bs.inputs["Base Color"].default_value
     return mat
 
@@ -175,6 +226,6 @@ def attributes(mesh, slots, parts):
     ids = slots[24][:,3]
     attr = mesh.color_attributes.new(name="VI Paint",type="FLOAT_COLOR",domain="POINT")
     attr.data.foreach_set("color",np.asarray([p[0] for p in parts],np.float32)[ids].ravel())
-    for i,name in enumerate(("VI Low","VI High","VI Coat"),1):
+    for i,name in enumerate(("VI Low","VI High","VI Coat","VI Palette"),1):
         field = mesh.attributes.new(name,"FLOAT_VECTOR","POINT")
         field.data.foreach_set("vector",np.asarray([p[i] for p in parts],np.float32)[ids].ravel())

@@ -116,19 +116,34 @@ def decode(data,fmt):
     if fmt in (98,99):
         return np.concatenate([bc7(data[k:k+8192]) for k in range(0,len(data),8192)])
     out = np.full((len(data),16,4),255,np.uint8)
+    if fmt in (74,75,77,78):
+        out = decode(data[:,8:], 73)
+        if fmt in (74,75):
+            out[:,:,3] = ((data[:,:8,None]>>np.array([0,4]))&15).reshape(-1,16)*17
+        else:
+            out[:,:,3] = bc4(data[:,:8])
+        return out
+    if fmt == 80:
+        out[:,:,:3] = bc4(data)[:,:,None]
+        return out
+    if fmt in (95,96):
+        from .bcpack.hdr import decode_block
+        rgb = np.asarray([decode_block(b.tobytes(), fmt==96) for b in data],
+                         dtype=np.uint16).view(np.float16).astype(np.float32)
+        return np.concatenate((rgb,np.ones((*rgb.shape[:2],1),np.float32)),axis=2)
     if fmt == 83:
         xy = np.stack((bc4(data[:,:8]),bc4(data[:,8:])),axis=2)/127.5-1
         out[:,:,:2] = np.rint((xy+1)*127.5)
         out[:,:,1] = 255-out[:,:,1]
         out[:,:,2] = np.rint(127.5*(1+np.sqrt(np.maximum(0,1-(xy**2).sum(2)))))
         return out
-    if fmt not in (71,72):
+    if fmt not in (71,72,73):
         raise ValueError("Unsupported block format")
     w = data[:,:4].copy().view("<u2").reshape(-1,2).astype(int)
     rgb = np.stack((w>>11,(w>>5)&63,w&31),axis=2)
     rgb = (rgb*[255,255,255]+[15,31,15])//[31,63,31]
     a,b = rgb[:,0],rgb[:,1]
-    four = w[:,0:1]>w[:,1:2]
+    four = (w[:,0:1]>w[:,1:2]) | (fmt==73)
     palette = np.stack([a,b,np.where(four,(2*a+b)//3,(a+b)//2),np.where(four,(2*b+a)//3,0)],axis=1)
     idx = ((data[:,4:,None]>>np.array([0,2,4,6]))&3).reshape(-1,16)
     out[:,:,:3] = palette[np.arange(len(data))[:,None],idx]

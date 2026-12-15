@@ -22,6 +22,7 @@ class Vehicle:
     def __init__(self, lib, stem, config, textures):
         self.lib = lib
         self.stem = stem
+        self.palette = None
         self.paint = (.22,.23,.26)
         self.wheels = {}
         self.parts = []
@@ -107,8 +108,10 @@ class Vehicle:
         limits = records(0x307F162C)
         layers = records(0x2B84F07E)
         palette = self.textures.pixels(0xFBC2B8D31C2F4684)
+        self.palette = palette
         result = []
         for i in range(256):
+            sample = (0,0,0)
             c = rgb.get(colours[i])
             colour = self.paint
             painted = colours[i] == 0x26400A11
@@ -117,6 +120,7 @@ class Vehicle:
                 page,row = db.data[c+44],db.val(c+32)
                 if not any(colour) and palette is not None and page<len(palette) and row<256:
                     colour = tuple(float(x)/255 for x in palette[page][row,64,:3])
+                    sample = (1-(page*256+row+.5)/(256*len(palette)),1,0)
             m0,m1,r0,r1 = 0,0,.4,.6
             s = surfaces_by_id.get(surfaces[i])
             if s:
@@ -135,7 +139,7 @@ class Vehicle:
                 else:
                     r0 = r1 = .4
                 rough = max(rough,.08)
-            result.append(((*colour,1),(m0,r0,0),(m1,r1,0),(weight,rough,0)))
+            result.append(((*colour,1),(m0,r0,0),(m1,r1,0),(weight,rough,0),sample))
         return result
 
     def wheel(self, kind, suffix):

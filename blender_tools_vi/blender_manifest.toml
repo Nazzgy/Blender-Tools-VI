@@ -1,6 +1,6 @@
 schema_version = "1.0.0"
 id = "blender_tools_vi"
-version = "0.7.0"
+version = "0.8.0"
 name = "Blender Tools VI"
 tagline = "Browse RPF9 archives and inspect meshes for GTA VI"
 maintainer = "Blender Tools VI contributors"

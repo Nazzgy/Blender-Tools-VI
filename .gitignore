@@ -6,3 +6,15 @@ __pycache__/
 .idea/
 *.blend[0-9]*
 /local-assets/
+/.local/
+# Keep game resources, local helpers and private scenes out of published sources.
+*.rpf
+*.zft
+*.zdr
+*.zmt
+*.zbft
+*.ttpf
+*.glb
+*.blend
+*.exe
+*.dll

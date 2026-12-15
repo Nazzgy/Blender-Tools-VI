@@ -20,6 +20,8 @@ def main():
         manifest = tomllib.load(file)
     archive = ROOT / "dist" / f"{manifest['id']}-{manifest['version']}.zip"
     archive.parent.mkdir(exist_ok=True)
+    for source in SOURCE.rglob("*.py"):
+        compile(source.read_text(encoding="utf-8"), str(source), "exec")
     base = [blender, "--background", "--factory-startup"]
     subprocess.run(base + [
         "--command", "extension", "build", "--source-dir", SOURCE,

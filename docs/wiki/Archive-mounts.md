@@ -124,3 +124,9 @@ The early VFS run with the independent LOD and chassis overlay loaded the origin
 | GET_ENTITY_MODEL | `057143E075F87F7A matches_request=1 is_btvipic=1` |
 
 This is a stock-body identity experiment using VISE VFS with Gimzzy. It does not show that the engine mounts plugin RPF files directly. The overlay supplies working copies of metadata, and the VFS registers three loose ZFT files. No menu alias, edited stock archive or replacement of Picador is required. Handling parity, damage, save persistence and importing arbitrary new meshes require separate tests.
+
+## AM-14 · Resolve the placeholder and verify exit
+
+The first successful spawn showed a coarse placeholder despite a valid entity key. A subsequent run used three separate ZMT companions for vehicleinfostr, hullinfo and handlinginfo. The cloned definition referenced the new flat stems while retaining the original handling ID. All six loose files were registered before the merged table load. The car showed detailed bodywork, bed, wheels, glass and interior. The experiment changed all three companion references together, so it does not isolate a single required file.
+
+The player occupied the same handle returned by Kerosene. The player then exited via ordinary game input. Nine on-foot checks still found the same handle and key. This confirms short-term persistence only. See the [reproduction guide](https://github.com/Nazzgy/RPF-Loader-VI/blob/main/docs/Picador-trial.md).

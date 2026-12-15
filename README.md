@@ -4,9 +4,13 @@ Blender tools for artists preparing for the upcoming PC release of **Grand Theft
 Explore RPF9 archives, import car models and compare their levels of detail.
 **PC compatibility is unverified.** Resource layouts can change between builds.
 
+Preparing your own car? Start with [the donor measurement and rig guide](docs/vehicle-reference.md).
+It includes a repeatable comparison across stock cars and the checks still needed
+before a separate in-game vehicle can be considered working.
+
 ## Standalone extension
 
-Version 0.8.0 runs entirely inside Blender. The install ZIP contains only Python
+Version 0.8.1 runs entirely inside Blender. The install ZIP contains only Python
 modules and the extension manifest. It uses Blender's bundled Python, NumPy,
 mathutils and bpy. No helper programs, native plugins, downloaded indexes,
 external Python environment or model converters are needed.
@@ -20,7 +24,7 @@ The archive layout is build-specific. An unsupported installation may fail to op
 
 1. Use Blender 4.5 LTS. In **Edit → Preferences → Add-ons**, open the menu
    and choose **Install from Disk**.
-2. Select `blender_tools_vi-0.8.0.zip` and enable **Blender Tools VI**.
+2. Select `blender_tools_vi-0.8.1.zip` and enable **Blender Tools VI**.
    To make the ZIP from source, see [Build and test](#build-and-test).
 3. In the 3D Viewport press **N** and open the **Blender Tools VI** tab.
    Choose the game installation root in **RPF9 Explorer** and click **Scan folder**.

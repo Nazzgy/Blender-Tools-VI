@@ -8,6 +8,7 @@ A working notebook for vehicle authors. Each page separates the bytes we read, w
 | What makes a model distinct from a recipe? | [Identity and registration](Identity-and-registration.md) |
 | How are external RPF archives declared? | [Archive mounts](Archive-mounts.md) |
 | Can we stage an unchanged car with a new key? | [Stock copy experiment](Stock-copy-experiment.md) |
+| Did the spawned car actually use our mesh? | [Raptor geometry trial](Raptor-geometry.md) |
 | How do bones, fragment groups and collision shapes relate? | [Fragment physics](Fragment-physics.md) |
 | Which moving parts have explicit limits? | [Joints and damage](Joints-and-damage.md) |
 | Is hullinfo the same as the fragment collision? | [Hull grids](Hull-grids.md) |

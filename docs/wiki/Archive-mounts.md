@@ -97,3 +97,30 @@ Vehicle means the engine returned true for all three model checks. The High cont
 The first High definition had no matching preset, configuration or variation. The next one had a matching preset, 21 configurations and 15 variations. Every configuration used the same ordered part list as its donor and reached the donor's chassis. The engine reported that the High model loaded, yet creation still terminated the session. A donor-only Kerosene run created a vehicle with the exact original Picador key. The spawn test itself therefore works for a stock car.
 
 Check that the requested model key occupies the Base position of its own LOD set and that all three fragment keys resolve in native streaming. The High control failed the first check. The independent btvipic LOD test passed the first and failed the second. Neither should be presented as a verified new vehicle.
+
+## AM-12 · Timing of loose ZFT registration
+
+The private comparison used a separate copy of the same launcher, [VISE VFS 0.6.0](https://github.com/letilav0/VISE/tree/v0.6.0/plugins/vise-vfs), the same three renamed bodies and the same external metadata overlay. No original archive was edited. Keep the donor and new key distinct throughout the test.
+
+| Immediate parent of the three ZFTs | Observation |
+| --- | --- |
+| `btvipic` | All three files were discovered. Registration appeared after the script bridge started. The engine rejected the candidate key. |
+| `addon` | The three new streaming entries were registered before the launcher delivered lights_and_vehicleinfo. Both native samples reported btvipic in the catalog, valid and a vehicle. Picador also passed. |
+
+[The upstream path test](https://github.com/letilav0/VISE/blob/v0.6.0/plugins/vise-vfs/src/stream_index.hpp#L290-L304) looks at the immediate parent directory. Use `mods/stream/btvipic/addon/`. Changing only the grandparent does not select early registration. The staging test checks the exact directory and three filenames.
+
+Collect the VFS registration messages, the launcher's metadata delivery, native model queries, streaming result, Kerosene spawn result and GET_ENTITY_MODEL separately. Compare the current process ID with the loader log. Copied profile folders can contain logs from older runs.
+
+## AM-13 · Confirmed additional Picador spawn
+
+The early VFS run with the independent LOD and chassis overlay loaded the original and the new model. The next run used Kerosene's addon API to request the new key. The creation returned success, a nonzero handle and the requested model on that handle.
+
+| Check | Measured result |
+| --- | --- |
+| Existing Picador | `0BF60E4074345147`, still recognized as a vehicle |
+| Requested btvipic | `057143E075F87F7A`, recognized as a vehicle |
+| Loose assets | Base, Mid and High all registered as new type-3 files |
+| Kerosene | `spawn result=0 created=1` |
+| GET_ENTITY_MODEL | `057143E075F87F7A matches_request=1 is_btvipic=1` |
+
+This is a stock-body identity experiment using VISE VFS with Gimzzy. It does not show that the engine mounts plugin RPF files directly. The overlay supplies working copies of metadata, and the VFS registers three loose ZFT files. No menu alias, edited stock archive or replacement of Picador is required. Handling parity, damage, save persistence and importing arbitrary new meshes require separate tests.

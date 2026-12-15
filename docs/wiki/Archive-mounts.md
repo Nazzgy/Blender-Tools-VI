@@ -49,3 +49,14 @@ Use an isolated copy of the warm cache and save profile. Record the test process
 The [loader preview](https://github.com/Nazzgy/RPF-Loader-VI/releases/tag/v0.1.0-alpha.1) served three local body payloads under the new keys. The Kerosene test read 714,768 bytes for base, 6,327,904 for mid and 7,152,944 for high. The original key returned vehicle kind 1. The candidate key returned unknown kind -1. After a six-second request timeout the spawn returned code 2 with no entity. No candidate was added to the menu list.
 
 Only the plugin held the renamed bodies. The engine class registry simulation stayed offline. This result establishes that plugin lookup alone was insufficient. It cannot establish whether the same bodies would render correctly after native registration. Keep the donor as a positive control and require a distinct entity handle before testing physics.
+
+## AM-06 · Check the engine catalog separately
+
+The second trial added a plugin-local copy of the pickup registry (2,507 to 2,509 root entries) and renamed vehicleinfostr, hullinfo and handlinginfo payloads. Both generated archives matched independent readback. The trial did not supply a new engine model-info record, change the merged vehicle definitions or mount the registry in the game.
+
+| Model | IS_MODEL_IN_CDIMAGE | IS_MODEL_VALID | IS_MODEL_A_VEHICLE |
+| --- | --- | --- | --- |
+| picador | 1 | 1 | 1 |
+| btvipic | 0 | 0 | 0 |
+
+Two readings 15 seconds apart bracketed the Kerosene spawn attempt. The results were unchanged. The clone was rejected with code 2 and no entity. A future registration test should first demonstrate a positive engine catalog result without editing the menu list, then verify resource streaming and the spawned entity's model key.

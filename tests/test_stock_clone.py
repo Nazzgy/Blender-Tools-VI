@@ -1,5 +1,6 @@
 """An offline identity experiment preserves both donor and body data."""
 import json
+import os
 from pathlib import Path
 import tempfile
 import tomllib
@@ -10,6 +11,21 @@ from blender_tools_vi import stock_clone
 
 
 class CloneTests(unittest.TestCase):
+    @unittest.skipUnless(os.getenv("BTVI_TEST_GAME"), "Set BTVI_TEST_GAME for local registry tests")
+    def test_separate_pickup_registry(self):
+        lib = stock_clone.archive.library(Path(os.environ["BTVI_TEST_GAME"]))
+        loc = "levels.rpf/" + stock_clone.archive.CARS + "pickup.rpf"
+        original = stock_clone.Registry(lib.read(loc, "vehicles_cars_pickup", "zmt")[0])
+        before = original.body("picador")
+        payload, report = original.with_vehicle("picador", "btvipic")
+        after = stock_clone.Registry(payload)
+        self.assertEqual(original.body("picador"), before)
+        self.assertEqual(after.body("picador"), after.body("btvipic"))
+        self.assertEqual(after.body("btvipic"), (before[0], before[1] + 2))
+        self.assertFalse(report["registered_in_game"])
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            after.with_vehicle("picador", "btvipic")
+
     def test_blender_permission_length(self):
         manifest = Path(stock_clone.__file__).with_name("blender_manifest.toml")
         for description in tomllib.loads(manifest.read_text(encoding="utf-8"))["permissions"].values():

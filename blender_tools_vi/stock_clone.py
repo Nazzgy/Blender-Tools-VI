@@ -120,6 +120,17 @@ class Registry:
 
     def simulate(self, donor, name):
         """Grow only an in-memory PSIN copy and parse both registrations again."""
+        return self.with_vehicle(donor, name)[1]
+
+    def with_vehicle(self, donor, name):
+        """Return a separate verified registry image and its offline comparison."""
+        validate_name(name, {donor})
+        for tag, start, size in self.blocks.values():
+            if tag in (VEHICLE, ARCHETYPE) and any(
+                self.u(at + 8, "Q") == archive.name64(name)
+                for at in range(start, start + size, self.strides[tag])
+            ):
+                raise ValueError("Duplicate vehicle registry key")
         suffixes, count = self.body(donor)
         key = archive.name64(name)
         source = archive.name64(donor)
@@ -187,7 +198,7 @@ class Registry:
                 struct.pack_into("<II",original,40,count+2,count+2)
             if out[at:at+length] != original:
                 raise ValueError("Existing registry data changed")
-        return {"old_root_records":count,"new_root_records":count+2,
+        return bytes(out), {"old_root_records":count,"new_root_records":count+2,
                 "donor_preserved":True, "candidate_resolved":True, "checksum_verified":True,
                 "registered_in_game":False}
 

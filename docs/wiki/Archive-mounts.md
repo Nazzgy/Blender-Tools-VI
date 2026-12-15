@@ -1,0 +1,39 @@
+# How external archives are declared
+
+**Measured on one installation.** The game data has explicit device and archive declarations. Whether the engine also discovers an unlisted pack at startup is open. An entry in a spawn menu alone cannot establish that the engine saw a new archive.
+
+## AM-01 · Find the archive before interpreting its contents
+
+The `data/dlclist.xml` entry in `common.rpf` has an empty `SMandatoryPacksData/Packs` element. The tested level-specific key `data/levels/americas/dlclist.xml` was absent from the same directory. The nearby `data/levels/americas/fallback_heightmap.dat` key matched. This distinguishes the two paths and leaves other levels open.
+
+The PSIN entry `336373B5566693F1` inside `appdata0.rpf` contains 14 folder rows and 21 archive rows. Resolving the device aliases accounts for 11 other root archives and all 10 external archives in nine folders. The only physical RPF outside these declarations was the containing `appdata0.rpf` itself. Preserve repeated devices. Both `story000.rpf` and `story000_script.rpf` map to `story000:/`. Nine external archives contain a readable `setup2.xml`. The script archive has no matching setup key.
+
+| Layer | Example |
+| --- | --- |
+| Folder device | `story000_GC:/` points to `%ROOT%/pack/story000/` |
+| Archive device | `story000:/` points to `story000_GC:/story000.rpf` |
+| Content declaration | `setup2.xml` names `content.xml`, which includes change sets |
+| Vehicle registration | [Vehicle lists and class records](Identity-and-registration.md) have their own keys |
+
+RDR2 is a useful comparison. [SteamDB lists a separate pack depot](https://steamdb.info/depot/1174185/) with paths such as `x64/dlcpacks/mp001/dlc.rpf`. [OpenIV describes RPF8 support](https://openiv.com/). The data measured here is RPF9. Neither the RDR2 path nor its loading rules were assumed in the audit.
+
+## AM-02 · Where the Picador files enter the picture
+
+In `common.rpf`, group `INIT_LEVEL_WITH_MAP_UNLOADED_PRE` names `core_vehicle`. The associated `changesets/ccs_core_vehicle.meta` lists 52 archives. All 52 resolve, including the pickup bodies in `levels.rpf` and vehicle metadata in `packs.rpf`. The separate `INIT_LEVEL_WITH_MAP_UNLOADED` group names `core_vehicle_nonrpf`, including handling and tyre data.
+
+Scanning 1,823 directories including the ten external roots found 63 ZFT entries. The declared paths place 53 under `props/cvar/am_cvar` and ten under `props/minigame/td`. No ZFT key matched the stock stems or tested suffixes. No ZMT key matched the stock vehicleinfo paths or vehiclecontent. This search cannot rule out unknown names or other record formats.
+
+The external `core_bvh4.rpf` contains `levels/americas/vehicles/vehicles_cars_pickup_bvh.rpf` with `picador.zbft`, `picador_mid.zbft` and `picador_hi.zbft`. These companions share model keys. Their necessity for a renamed vehicle and their effect on physics remain untested.
+
+## AM-03 · Offline device table experiment
+
+Run from the repository root with `BTVI_TEST_GAME` set explicitly to an isolated test installation. Keep the active play installation separate. Both commands print JSON and leave the game directory untouched.
+
+```sh
+python tools/pack_audit.py
+python tools/mount_trial.py
+```
+
+The trial checks the original PSIN round trip byte for byte. It uses two experimental IDs for a folder and an archive, appends them to the group containing the story pack, rebuilds the checksum and reads the result again. All 50 original map entries survived. The map grew to 52 entries and the selected list grew from 22 to 24. The offline resolver returned `pack/btvi/btvi.rpf` for `btvi:/`. Group selection and IDs are experimental. The trial writes no RPF and does not demonstrate engine acceptance.
+
+**Next test.** On an isolated copy, compare baseline startup, a valid unlisted archive and a declared archive. Record a game-side open and a unique resource lookup separately. A directory listing or a launcher scan is insufficient. Verify the donor still resolves, then test the new vehicle key, spawn both vehicles and compare the same configuration. See the [stock copy controls](Stock-copy-experiment.md).

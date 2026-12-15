@@ -1,0 +1,10 @@
+output/
+*.zip
+*.png
+*.jpg
+*.blend*
+*.glb
+*.gltf
+*.zft
+*.rpf
+*.zmt

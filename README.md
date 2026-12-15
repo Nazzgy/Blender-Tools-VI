@@ -10,6 +10,8 @@ Preparing your own car? Start with [the donor measurement and rig guide](docs/ve
 It includes a repeatable comparison across stock cars and the checks still needed
 before a separate in-game vehicle can be considered working.
 
+Try the [Raptor Police Blender sample](samples/raptor/README.md) to compare four levels of detail and pose a vehicle rig.
+
 ## Standalone extension
 
 Version 0.9.0 runs entirely inside Blender. The install ZIP contains only Python

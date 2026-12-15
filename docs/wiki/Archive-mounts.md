@@ -60,3 +60,13 @@ The second trial added a plugin-local copy of the pickup registry (2,507 to 2,50
 | btvipic | 0 | 0 | 0 |
 
 Two readings 15 seconds apart bracketed the Kerosene spawn attempt. The results were unchanged. The clone was rejected with code 2 and no entity. A future registration test should first demonstrate a positive engine catalog result without editing the menu list, then verify resource streaming and the spawned entity's model key.
+
+## AM-07 · Loose story manifest and archive control
+
+The title queried `pack/story000/data/content.xml` even when it was absent. A temporary copy referring to the stock VFX change set under a unique name led to three requests for that name. Changing the drawable archive path in this copy to `btvi_control.rpf` led to six title-side requests for that path and none for the original drawable path. With the original 26,464-byte nested archive copied intact, startup reached story scripts. This demonstrates manifest precedence and an alternate archive path. It does not prove a specific drawable was rendered or a new vehicle registered.
+
+**Regression guard.** Directly listing the plugin's synthetic two-column sample as RPF_FILE caused startup to terminate after the archive requests. Never use plugin samples as engine archives. The run did not isolate which part of the archive failed.
+
+## AM-08 · Candidate model definition
+
+A separate definition renamed 413 local identifiers, kept 21 configurations and referenced the three renamed metadata companions. The plugin-side vehiclecontent image listed `btvi_pic_info` after the two stock definitions. The game did not recognize the new key. In a separate trial a VEHICLE_METADATA_FILE entry for `$(target)/btvi_catalog` in the story VFX change set produced no observed title-side request for the catalog. Startup reached story scripts. The experiment therefore did not test whether the engine would accept the definition itself. The vehicle registration phase and required container format remain open.

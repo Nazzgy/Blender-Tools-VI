@@ -1,18 +1,20 @@
 # Raptor Police | Blender vehicle sample
 
-A four-door pickup for learning part separation, wheel alignment and level-of-detail preparation. Designed for Blender 4.5. The download contains the model, materials, an authoring rig, four levels of detail, studio previews and a reproducible build recipe.
+**[Download Raptor.blend](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.12.3/Raptor.blend)** · [Complete sample ZIP](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.12.3/Raptor-Police-Blender-Sample.zip)
 
-**Scope**. This is a Blender authoring sample. It has no installable game package. The separate [geometry experiment](../../docs/wiki/Raptor-geometry.md) uses a private donor and test identity. The proposed name `raptorpol` is reserved here for planning only.
+Use the standalone scene to study part separation, wheel alignment and four levels of detail in Blender 4.5 LTS. It includes 104 materials and all 80 images. The full ZIP also includes the source GLB, separate textures, seven studio previews and rebuild scripts.
+
+This is a Blender authoring sample. It has no installable game package. The separate [geometry experiment](https://github.com/Nazzgy/Blender-Tools-VI/blob/main/docs/wiki/Raptor-geometry.md) uses a private donor and test identity.
 
 ## Credit and license
 
 [Ford F150 Raptor Police [ 2026 UPDATE ]](https://sketchfab.com/3d-models/ford-f150-raptor-police-2026-update-840ede58ed40499a9cf332e25129f0b2) by **Vehsource | VHS Mods**, published under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/).
 
-Nazzgy / Blender Tools VI adapted the rest pose, aligned the origin, grouped moving parts, added rigid weights, built three reduced LODs, extracted the embedded textures and rendered the previews. The original GLB remains unchanged in the sample ZIP. Keep the creator, source link, license and modification notice with redistributions. No endorsement by the creator, manufacturer, police agencies or game publisher is implied. The model license does not itself establish permissions for third-party marks or insignia. The sample contains no resources extracted from a GTA VI installation.
+Nazzgy / Blender Tools VI adapted the rest pose, aligned the origin, grouped moving parts, added rigid weights, built three reduced LODs, refined the materials, extracted the embedded textures and rendered the previews. The original GLB remains unchanged in the sample ZIP. Keep the creator, source link, license and modification notice with redistributions. No endorsement by the creator, manufacturer, police agencies or game publisher is implied. The model license does not itself establish permissions for third-party marks or insignia. The sample contains no resources extracted from a GTA VI installation.
 
 ## Open the sample
 
-1. Extract the whole ZIP. Open **Raptor.blend**. Select Material Preview to see the paint and police livery. Packed images are also supplied under Textures. Blender uses its packed copy unless you intentionally unpack or reload an image.
+1. Open **Raptor.blend** directly, or extract the whole sample ZIP and open the scene inside it. Select Material Preview to see the paint and police livery. Blender uses its packed images unless you unpack or reload them.
 2. In the Outliner, expand **Raptor**. High starts visible. Use the eye icons to show one level at a time. Use the camera icons to select a level for rendering.
 3. Enable overlays, select **Raptor | Rig** and enter Pose Mode. Select a door and press **R, Y, Y** to turn it around local Y. Try -55 degrees on door_dside_f and +55 on door_pside_f. Reset with Alt+R. The hood opens around the bonnet bone. The tailgate uses boot.
 4. Save edits under a new name. The original eight animation actions belong to Source/Raptor.glb. The Blender study uses a stationary rest pose with a separate posing rig. It has no scripted police lights, handling, collisions or damage behavior.
@@ -48,16 +50,18 @@ In the ZIP, run these commands from its root. Set the path to your own Blender e
 $Blender = 'C:\Path\To\blender.exe'
 & $Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python Tools/build.py -- Source/Raptor.glb output
 & $Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python Tools/check.py -- output
-& $Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python Tools/preview.py -- output
+& $Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python Tools/refine_materials.py -- output/Raptor.blend study/Raptor.blend
+& $Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python Tools/check.py -- study
+& $Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python Tools/preview.py -- study
 ```
 
-To check the supplied scene without rebuilding, pass a dot as the final argument to check.py. The check reopens the scene, verifies packed images against the separate files and exercises 11 moving bones at four levels. Background mode keeps your current Blender session untouched.
+To check the supplied scene without rebuilding, extract the full sample ZIP and pass a dot as the final argument to Tools/check.py. The check reopens the scene, verifies packed images against the separate files and exercises 11 moving bones at four levels. Background mode keeps your current Blender session untouched.
 
 The builder targets one GLB revision. Compare Get-FileHash output with the source in measurements.json before rebuilding. If it differs, review the new hierarchy and update the part map and measurements together. Do not remove the revision check to force a different file through.
 
 ## Game geometry study
 
-Use the repository scripts with the rebuilt source scene and a new private output folder.
+For this optional study, use [the repository scripts](https://github.com/Nazzgy/Blender-Tools-VI/tree/main/samples/raptor) with the rebuilt source scene and a new private output folder.
 The output consists of four body collections in `Raptor-Game.blend`, corner data
 for each level and edge counts. The original collections stay hidden for reference.
 Wheels are separate runtime resources. The exchange files are inputs to a private
@@ -75,13 +79,6 @@ the opposite face of the outer fender and checks both walls. It does not test
 collision or prove the whole truck is watertight. Inspect the window perimeter
 separately because collapsing coincident glass faces can tear out a pane.
 
-## Optional material study
+## Material study
 
-From this repository directory, run the following against the rebuilt sample. Choose a new output folder. The script keeps the source scene intact and copies the packed textures, credit and measurement files beside the new scene.
-
-```powershell
-& $Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python refine_materials.py -- output/Raptor.blend study/Raptor.blend
-& $Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python check.py -- study
-```
-
-In the Shader Editor, select the labelled Principled BSDF to edit the finish. Trim uses a Multiply node so the source vertex colours remain editable. The window material is separate from the emergency lenses. The Text Editor contains a material inventory under `Material study.json`. These settings preview the surfaces in Blender. The [game experiment](../../docs/wiki/Raptor-geometry.md) uses separate material bindings and a reduced colour atlas.
+Both downloads include the refined materials. In the Shader Editor, select the labelled Principled BSDF to edit the finish. Trim uses a Multiply node so the source vertex colours remain editable. The window material is separate from the emergency lenses. The Text Editor contains a material inventory under `Material study.json`. These settings preview the surfaces in Blender.

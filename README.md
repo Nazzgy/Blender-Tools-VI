@@ -36,7 +36,17 @@ Preparing your own car? Start with [the donor measurement and rig guide](docs/ve
 It includes a repeatable comparison across stock cars and the checks still needed
 before a separate in-game vehicle can be considered working.
 
-Try the [Raptor Police Blender sample](samples/raptor/README.md) to compare four levels of detail and pose a vehicle rig.
+## Raptor Police sample
+
+**[Download Raptor.blend](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.12.3/Raptor.blend)** · [Complete sample ZIP](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.12.3/Raptor-Police-Blender-Sample.zip) · [Pose and rebuild guide](samples/raptor/README.md)
+
+Open the scene directly in Blender 4.5 LTS. It includes a 12-bone rig, four levels
+of detail, 104 materials and 80 packed images. The ZIP also includes the original
+GLB, separate textures, studio previews and build scripts. Extract it before use.
+
+Model by [Vehsource | VHS Mods](https://sketchfab.com/3d-models/ford-f150-raptor-police-2026-update-840ede58ed40499a9cf332e25129f0b2)
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Nazzgy adapted
+the rig, levels of detail and materials. The sample contains no GTA VI resources.
 
 ## Standalone extension
 
@@ -275,6 +285,8 @@ from the current `tools/fragment_physics.py -- --all-cars`. Check that its
 reusing an older report. The car count alone cannot identify a complete audit.
 
 Keep personal samples in `local-assets/` and temporary analysis in `.local/`.
+Before announcing a release, verify both installation ZIPs and both sample downloads
+with `gh release view --json tagName,isDraft,assets | python tools/check_release.py`.
 Use synthetic resources for committed tests. Check `git rev-parse --show-toplevel`
 and `git status -sb` before editing or building.
 

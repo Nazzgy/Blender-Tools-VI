@@ -163,6 +163,15 @@ def main():
             elif target.read_bytes() != (source.parent / name).read_bytes():
                 raise ValueError(f"Different sample data already exists: {target}")
     bpy.data.texts.new("Material study.json").write(json.dumps(report, indent=2))
+    for screen in bpy.data.screens:
+        for area in screen.areas:
+            for editor in area.spaces:
+                # File Browser history can expose local paths even with packed textures.
+                if editor.type == 'FILE_BROWSER' and editor.params:
+                    editor.params.directory = b"//" + b"./" * (len(editor.params.directory) // 2)
+                    editor.params.directory = b"//"
+            if area.type == 'VIEW_3D' and screen.name in {'Layout', 'Shading'}:
+                area.spaces.active.shading.type = 'MATERIAL'
     bpy.ops.wm.save_as_mainfile(filepath=str(output.resolve()), compress=True, relative_remap=False)
     print(f"Checked {len(meshes)} meshes and {len(report)} materials across four levels.")
 

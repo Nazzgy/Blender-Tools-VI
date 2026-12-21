@@ -196,6 +196,11 @@ def build(source,folder):
     rig.select_set(True)
     for screen in bpy.data.screens:
         for area in screen.areas:
+            for editor in area.spaces:
+                # Packed images do not clear saved File Browser directories.
+                if editor.type == 'FILE_BROWSER' and editor.params:
+                    editor.params.directory = b"//" + b"./" * (len(editor.params.directory) // 2)
+                    editor.params.directory = b"//"
             if area.type=="VIEW_3D":
                 space=area.spaces.active
                 space.overlay.show_overlays=False

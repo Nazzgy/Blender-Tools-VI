@@ -232,7 +232,8 @@ sys.addaudithook(isolated)
 archive = Path(sys.argv[sys.argv.index("--") + 1])
 with TemporaryDirectory() as root:
     with ZipFile(archive) as package:
-        assert all(f.endswith((".py",".toml")) for f in package.namelist())
+        data_files = {f for f in package.namelist() if not f.endswith((".py", ".toml"))}
+        assert not data_files or data_files == {"vocabulary.txt", "vocabulary-notice.txt"}
         with package.open("blender_manifest.toml") as stream:
             manifest = tomllib.load(stream)
         assert manifest["id"] == "blender_tools_vi"
@@ -242,6 +243,15 @@ with TemporaryDirectory() as root:
     addon = importlib.import_module("blender_tools_vi")
     from blender_tools_vi import browser, ui
     assert Path(addon.__file__).is_relative_to(root)
+    source, _ = browser.name_paths(None)
+    assert bool(source) == bool(data_files)
+    empty = Path(root) / "empty"
+    empty.mkdir()
+    if source:
+        assert source == Path(addon.__file__).with_name("vocabulary.txt")
+        # Isolate both runs from the real Blender profile and force a cold then a warm scan.
+        cache = Path(root) / "profile" / "names.bin"
+        browser.name_paths = lambda prefs: (source, cache)
     assert addon.ui.BLENDER_TOOLS_VI_PT_models.bl_category == manifest["name"]
     # Background Blender does not draw panels. Check UI calls against its actual RNA.
     for node in ast.walk(ast.parse(inspect.getsource(addon.browser))):
@@ -258,9 +268,15 @@ with TemporaryDirectory() as root:
         addon.register()
         try:
             state = bpy.context.window_manager.btvi_browser
-            state.game = root
+            state.game = str(empty)
             browse("SCAN")
             assert not state.rows
+            if source:
+                status = browser.session.name_status
+                assert ("cached" if cycle else "cache built") in status, status
+                print("Verified", status)
+            else:
+                assert not browser.session.name_status
             if cycle == 0 and os.getenv("BTVI_TEST_GAME"):
                 live_test(os.environ["BTVI_TEST_GAME"])
             assert bpy.types.BLENDER_TOOLS_VI_PT_models is addon.ui.BLENDER_TOOLS_VI_PT_models

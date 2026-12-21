@@ -306,6 +306,8 @@ class Library:
     def __init__(self, root):
         self.root = root.resolve()
         self.names = {name64(name):name for name in COMMON}
+        self.vocabulary = {}
+        self.browsed = set()
         self.directories = {}
 
     def add_car(self, name):
@@ -314,7 +316,8 @@ class Library:
             self.names[name64(name + suffix)] = name + suffix
 
     def label(self, rec):
-        return self.names.get(rec.key, f"{rec.key:016x}") + ("." + rec.kind if rec.kind else "")
+        name = self.names.get(rec.key) or self.vocabulary.get(rec.key) or f"{rec.key:016x}"
+        return name + ("." + rec.kind if rec.kind else "")
 
     def locate(self, archive):
         parts = normalize(archive).split(".rpf/")

@@ -1,8 +1,8 @@
 schema_version = "1.0.0"
 id = "blender_tools_vi"
-version = "0.9.0"
+version = "0.12.3"
 name = "Blender Tools VI"
-tagline = "Browse RPF9 archives and inspect meshes for GTA VI"
+tagline = "Browse RPF9, edit vehicle materials and export vehicle resources"
 maintainer = "Blender Tools VI contributors"
 type = "add-on"
 blender_version_min = "4.5.0"
@@ -10,7 +10,7 @@ license = ["SPDX:GPL-3.0-or-later"]
 tags = ["Mesh"]
 
 [permissions]
-files = "Read RPF9 archives and export local vehicle copies"
+files = "Read RPF9 archives, cache names and export local copies"
 
 [build]
 paths_exclude_pattern = ["__pycache__/", "*.pyc"]

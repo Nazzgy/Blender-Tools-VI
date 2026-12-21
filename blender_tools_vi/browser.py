@@ -12,9 +12,27 @@ from . import lods, rpf, stock_clone
 class BTVI_Preferences(bpy.types.AddonPreferences):
     bl_idname = __package__
     game: StringProperty(name="Game folder", subtype="DIR_PATH")
+    vocabulary: StringProperty(
+        name="RPF9 vocabulary", subtype="FILE_PATH",
+        description="Optional OpenRage vocabulary.txt. Overrides the included list on Scan folder")
 
     def draw(self, context):
         self.layout.prop(self, "game")
+        self.layout.prop(self, "vocabulary")
+        self.layout.label(text="Click Scan folder in RPF9 Explorer after changing the list.")
+
+
+def name_paths(prefs):
+    source = Path(__file__).with_name("vocabulary.txt")
+    if prefs and prefs.vocabulary:
+        source = Path(bpy.path.abspath(prefs.vocabulary))
+    elif not source.is_file():
+        return None, None
+    if __package__.startswith("bl_ext."):
+        folder = bpy.utils.extension_path_user(__package__)
+    else:
+        folder = bpy.utils.user_resource("DATAFILES", path="blender_tools_vi")
+    return source, Path(folder) / "rpf9-names.bin" if folder else None
 
 
 class BTVI_Row(bpy.types.PropertyGroup):
@@ -77,13 +95,17 @@ class Session:
         self.term = ""
         self.entries = []
         self.rows = []
+        self.name_status = ""
 
-    def start(self, state, root, stack, export=None, term="", focus=""):
+    def start(self, state, root, stack, export=None, term="", focus="", scan_paths=None):
         location = "/".join(stack)
         self.pending = root, stack, term, focus
-        if term:
+        if scan_paths is not None:
+            self.job = self.pool.submit(rpf.scan, root, *scan_paths)
+            state.message = "Scanning archives and loading names…"
+        elif term:
             self.job = self.pool.submit(rpf.find_all, root, term)
-            state.message = "Searching all archives..."
+            state.message = "Searching known entries…"
         elif export is None:
             self.job = self.pool.submit(rpf.listing, root, location)
             state.message = "Reading archive list…"
@@ -102,6 +124,8 @@ class Session:
         if isinstance(result, Path):
             state.message = "Saved " + result.name
             return
+        if isinstance(result, tuple):
+            result, self.name_status = result
         self.root, self.stack, self.term, focus = self.pending
         self.entries = result
         if self.term:
@@ -175,7 +199,8 @@ class BTVI_OT_browse(bpy.types.Operator):
                 return {"CANCELLED"}
         else:
             return {"CANCELLED"}
-        session.start(state, root, stack, export, term, focus)
+        paths = name_paths(prefs) if self.action == "SCAN" else None
+        session.start(state, root, stack, export, term, focus, paths)
         bpy.app.timers.register(poll_job, first_interval=0.1, persistent=True)
         return {"FINISHED"}
 
@@ -265,6 +290,8 @@ class BTVI_PT_archives(bpy.types.Panel):
         if state.message:
             for start in range(0, len(state.message), 38):
                 layout.label(text=state.message[start:start+38])
+        if session.name_status and not session.job:
+            layout.label(text=session.name_status, icon="INFO")
         if session.root:
             search = layout.row(align=True)
             search.prop(state, "query", icon="VIEWZOOM", text="")

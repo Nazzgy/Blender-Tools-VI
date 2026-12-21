@@ -5,7 +5,7 @@ import io
 import re
 import shutil
 
-from . import archive
+from . import archive, vocabulary
 
 safe_path = archive.normalize
 
@@ -69,6 +69,23 @@ def save(stream, target, expected):
 
 
 
+def scan(root, source, cache):
+    rows = listing(root, "")
+    lib = archive.library(root)
+    lib.browsed.clear()
+    lib.vocabulary = {}
+    if source is None:
+        return rows, ""
+    try:
+        if cache and (cache.resolve().is_relative_to(lib.root) or cache.resolve() == source.resolve()):
+            cache = None
+        index = vocabulary.load(source, cache)
+    except (OSError, ValueError):
+        return rows, "Vocabulary unavailable. Using built-in names."
+    lib.vocabulary = index
+    return rows, f"{len(index):,} names · {index.status}"
+
+
 def listing(root, location):
     if not location:
         return [Entry(p.relative_to(root).as_posix(), p.stat().st_size, "rpf")
@@ -76,26 +93,30 @@ def listing(root, location):
     lib = archive.library(root)
     if "vehicles_cars_" in location:
         lib.vehicles()
-    return [Entry(lib.label(e), e.size, e.kind, f"{e.key:016x}") for e in lib.entries(location)]
+    rows = [Entry(lib.label(e), e.size, e.kind, f"{e.key:016x}") for e in lib.entries(location)]
+    if ".rpf/" in location:
+        lib.browsed.add(location)
+    return rows
 
 
 def find_all(root, term):
     term = term.lower().strip()
-    if len(term)<3 or not re.fullmatch(r"[a-z0-9_./-]+",term):
+    if len(term) < 3 or not term.isprintable():
         raise ValueError("Enter a name, extension or hash of at least three characters")
     lib = archive.library(root)
     lib.vehicles()
     stem = term.rsplit(".",1)[0].split("/")[-1]
-    if stem:
+    if re.fullmatch(r"[a-z0-9_]+", stem):
         lib.add_car(re.sub(r"(_hi|_mid|_batchlod)$","",stem))
     rows = []
-    # Search all top-level entries plus named nested archives. Additional unknown
-    # subtrees remain navigable by hash, without a generated on-disk database.
+    # A vocabulary can name thousands of containers. Keep automatic descent limited to
+    # built-in archives and locations the user has opened since the last scan.
     for file in discover(root):
         top = file.relative_to(root).as_posix()
-        nested = [lib.label(r) for r in lib.entries(top)
-                  if r.kind=="rpf" and r.key in lib.names]
-        for loc in [top] + [top+"/"+n for n in nested]:
+        nested = [top + "/" + lib.label(r) for r in lib.entries(top)
+                  if r.kind == "rpf" and r.key in lib.names]
+        nested.extend(sorted(loc for loc in lib.browsed if loc.startswith(top + "/")))
+        for loc in dict.fromkeys([top] + nested):
             for rec in lib.entries(loc):
                 name = lib.label(rec)
                 digest = f"{rec.key:016x}"

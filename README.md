@@ -1,8 +1,34 @@
 # Blender Tools VI
 
-Blender tools for artists preparing for the upcoming PC release of **Grand Theft Auto VI**.
-Explore RPF9 archives, import car models and compare their levels of detail.
-**PC compatibility is unverified.** Resource layouts can change between builds.
+Blender Tools VI is a Blender 4.5 LTS extension for **Grand Theft Auto VI** vehicle work.
+Browse RPF9 archives, compare levels of detail, edit vehicle materials and export
+three ZFT model files with embedded textures.
+
+> **0.12.3 · In-game status · not yet tested**
+>
+> The new deformation records have passed offline checks. Opening doors, the hood
+> and the tailgate still needs verification in game. PC compatibility is unverified.
+
+**[Download with RPF9 names (recommended)](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.12.3/blender_tools_vi-0.12.3-with-names.zip)** · [Smaller ZIP without the vocabulary](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.12.3/blender_tools_vi-0.12.3.zip) · [Release notes](https://github.com/Nazzgy/Blender-Tools-VI/releases/tag/v0.12.3)
+
+## What changed in 0.12.3
+
+The exporter now writes a separate deformation record for every vertex.
+Earlier exports could stretch triangles across a door opening or the bed of
+a pickup as a panel moved. The exporter now checks that the deformation record
+matches the rigid bone and rest position when it reads the file back.
+
+If you exported a vehicle with an earlier version, **re-export all four LODs**
+from the original Blender scene into a new folder. Installing the update leaves
+existing ZFT files unchanged. Check the moving panels at several distances before
+using the export in a regular game profile.
+
+| I want to… | Start here |
+| --- | --- |
+| Find models by name or hash | [RPF9 names and cache](#rpf9-names-and-cache) |
+| Import an existing vehicle | [Try a car](#try-a-car) |
+| Edit shaders and export a model | [Vehicle Shaders and Vehicle Export](#vehicle-shaders-and-vehicle-export) |
+| Build a new rig and collision shapes | [Author a rig and collision from scratch](#author-a-rig-and-collision-from-scratch) |
 
 **[Vehicle research wiki](docs/wiki/Home.md)** · [Collision shapes](docs/wiki/Fragment-physics.md) · [Joints and damage](docs/wiki/Joints-and-damage.md) · [Hull grids](docs/wiki/Hull-grids.md)
 
@@ -14,7 +40,7 @@ Try the [Raptor Police Blender sample](samples/raptor/README.md) to compare four
 
 ## Standalone extension
 
-Version 0.9.0 runs entirely inside Blender. The install ZIP contains only Python
+Version 0.12.3 runs entirely inside Blender. The standard ZIP contains only Python
 modules and the extension manifest. It uses Blender's bundled Python, NumPy,
 mathutils and bpy. No helper programs, native plugins, downloaded indexes,
 external Python environment or model converters are needed.
@@ -28,13 +54,37 @@ The archive layout is build-specific. An unsupported installation may fail to op
 
 1. Use Blender 4.5 LTS. In **Edit → Preferences → Add-ons**, open the menu
    and choose **Install from Disk**.
-2. Select `blender_tools_vi-0.9.0.zip` and enable **Blender Tools VI**.
+2. Select **one** ZIP and enable **Blender Tools VI**. Use
+   `blender_tools_vi-0.12.3-with-names.zip` for the bundled vocabulary or
+   `blender_tools_vi-0.12.3.zip` for the smaller installation.
    To make the ZIP from source, see [Build and test](#build-and-test).
 3. In the 3D Viewport press **N** and open the **Blender Tools VI** tab.
-   Choose the game installation root in **RPF9 Explorer** and click **Scan folder**.
+   To browse archives, choose the game installation root in **RPF9 Explorer** and click **Scan folder**.
 
 The GitHub repository ZIP is a source checkout. Blender needs the extension
 manifest at the root of its installation ZIP.
+
+## RPF9 names and cache
+
+Both packages use built-in names and local metadata. **-with-names** also includes
+[OpenRage's vocabulary](https://github.com/ragetools/openrage/blob/5f5c0d5dd4e38c6938434a289377b9694ededafc/assets/gta6_names/vocabulary.txt)
+with 1,008,789 candidate names, including vehicle and audio entries. Click **Scan folder**
+to load it. The ZIP includes the [source credits and licence notice](tools/openrage-vocabulary-notice.txt).
+With either build, you can select a local [OpenRage vocabulary.txt](https://github.com/ragetools/openrage/blob/main/assets/gta6_names/vocabulary.txt)
+in **Preferences → Add-ons → Blender Tools VI → RPF9 vocabulary**. This overrides
+the bundled list. Clear the path to use the default again, then click **Scan folder**.
+The file is UTF-8 with one candidate per line. Blank lines and `//` comments are ignored.
+
+The first scan indexes names in the background. The panel shows the vocabulary
+size and **cache built**. Subsequent scans show **cached**. Blender keeps
+`rpf9-names.bin` in the extension's user directory, outside the game. A changed
+list or damaged cache triggers a rebuild. **Memory only** means the names are
+available for this session and the index could not be saved. If the list is
+unavailable, the built-in names and vehicle metadata still work.
+
+Each label requires a matching 64-bit archive key. Existing names take priority.
+Unmatched entries keep their hexadecimal keys. The vocabulary size counts
+candidates across archives, not matches in the open folder.
 
 ## Try a car
 
@@ -48,8 +98,9 @@ manifest at the root of its installation ZIP.
 
 Typing alone filters the current list. Use **Open archive** and **Back** to
 navigate nested containers. Names are recovered from local metadata or verified
-against archive hashes. Unknown entries remain accessible by hash. Search covers
-the top level and recognised nested archives, not every unnamed archive.
+against archive hashes. **Search known entries** covers the top level of each
+archive, the built-in nested archives and any nested archives you opened since
+the last scan. Open a newly named archive once to include its contents in searches.
 **Extract selected** saves one decoded entry to an existing folder outside the
 game installation without overwriting files. The in-memory entry limit is 512 MiB.
 
@@ -110,9 +161,78 @@ dynamic scaling or frame-by-frame render visibility.
   runtime shader is supported. The inspector reports unresolved texture IDs.
   For example, a shared wheel tint palette is absent from the tested texture stores.
   A selected recipe is a preview, not a guaranteed match for a spawned car.
-- The current focus is car bodies. Arbitrary props, characters, collision editing,
-  writing game archives, exporting modified cars and launching the game are outside
-  this release.
+- The current focus is car bodies. Arbitrary props, characters, triangle collision editing,
+  archive changes, vehicle registration and launching the game are outside this release.
+
+## Vehicle Shaders and Vehicle Export
+
+Open **N → Blender Tools VI → Vehicle Shaders** or use Material Properties. **Create**
+adds a material slot. Assign it to the desired faces in Edit Mode. **Convert Copy**
+keeps the node graph and applies a preset to an independent material in the active slot.
+Select the shader, set the images and channels, then check the material in Material Preview.
+The Principled preview approximates the in-game effect.
+
+**Vehicle Export** is experimental. It requires a compatible unpacked RSC8 car
+template and four editable collections. Set the source Template ID, the output Vehicle ID, the three-file
+template directory, High, Mid, Low, Base and the origin offset in metres. Choose a
+new folder under an existing parent. Use **Check Inputs** and **Export Vehicle**.
+The exporter reads the rest meshes and live images. Apply modelling modifiers
+before export. Each object uses one **Rigid bone**. The exporter falls back to
+the `btvi_bone` or `part` property, then the body shell for unrecognised parts.
+By default the template supplies the skeleton, physics and original shader layouts.
+
+Rigid export writes a direct joint reference for every vertex in the deformation
+stream. The rigid joint, meshlet joint and deformation owner must agree, even
+when the mesh looks correct at rest. The deformation record stores a tagged joint
+and three 16-bit coordinates in model space (±4 m). Do not copy the packed
+position stream into this field. This mode does not reproduce panel crumpling.
+For comparison, [Vehicle Forge's deformation sampler](https://github.com/zexrox/vehicle-forge/blob/ba029dae92505c8f6546119f5084c7fa04cec050/compiler/donor_deformation.py)
+transfers records from corresponding donor parts.
+
+Each exported model embeds its own texture dictionary. The destination contains
+only these three files.
+
+| Output | Editable collections |
+| --- | --- |
+| `<id>_hi.zft` | High |
+| `<id>_mid.zft` | Mid and Low |
+| `<id>.zft` | Base |
+
+Blender stores the readback report in a **VI Export** text block. Changing Vehicle ID relocates the fragment,
+archetype and drawable names, and namespaces the new embedded textures. A new ID
+still requires separate registration in the game. Use a separate archive editor
+for RPF9 packaging. No archive, shared texture database or registration table is written.
+
+- Use power-of-two images up to 4096 pixels per side. The writer uses BC1 for
+  opaque colour and surface data, BC3 for alpha and BC5 for tangent normals.
+- Colour and emission use sRGB. Use Non-Color for normals and packed surface
+  inputs (red metallic, green roughness). A material needs a common UV set.
+  Bake procedural, driven or rotated inputs and incompatible UV mappings first.
+- The exporter rebuilds the visible mesh data. A change to overall dimensions
+  may require separate updates to collision, bounds and distant silhouettes.
+  Passing offline checks does not establish runtime compatibility.
+
+### Author a rig and collision from scratch
+
+1. In Object Mode open **Vehicle Rig & Collision → New Vehicle Rig**. Set the
+   wheelbase, track, tyre dimensions and body dimensions. This creates a separate
+   editable armature and wireframe collection. Alternatively choose your own
+   armature and collection with **Export authored rig and collision** enabled.
+2. Keep one root called `chassis` and a bone called `bodyshell`. Add or move
+   bones in Edit Mode. Bone names use ASCII letters, digits and underscores.
+   Apply scale on the armature. Set the rigid bone of each moving render mesh
+   at every LOD. Shapes and render meshes are independent objects.
+3. Use **Box** or **Tyre disc** with a mesh selected to fit its bounds, or
+   deselect everything and add a primitive at the cursor. Set the mass and
+   rigid bone. The disc axle is local X. Keep Y and Z radii equal and keep
+   at least one collider on `chassis`. Use multiple boxes for compound shapes.
+4. Run **Check Inputs** and **Export Vehicle**. The authoring mode writes a new
+   hierarchy, rest and inverse matrices, name lookup tables, physical children,
+   transforms, inertia and collision BVH for each ZFT. It still needs a compatible
+   vehicle shell and shader definitions. It does not generate suspension
+   constraints, damage, window breakage, multibone weights or vehicle registration.
+   The authored layout is experimental. Keep its files separate from a known
+   working profile until tested. Disable the option to retain template physics.
 
 ## Build and test
 
@@ -125,12 +245,34 @@ python -m unittest discover -s tests
 python tools/build.py
 ```
 
+To reproduce the **-with-names** release, download the
+[pinned vocabulary](https://raw.githubusercontent.com/ragetools/openrage/5f5c0d5dd4e38c6938434a289377b9694ededafc/assets/gta6_names/vocabulary.txt)
+into `local-assets/` and run `python tools/build.py --vocabulary local-assets/vocabulary.txt`.
+The builder checks the file digest before including the OpenRage notice.
+Other lists produce private builds. Keep the vocabulary outside the source package.
+
 Set `BLENDER_EXE` to Blender's executable path if it is not on PATH or in the
 default Steam location. The build tests the ZIP in a fresh background Blender
 process. Set `BTVI_TEST_GAME` to a compatible installation root for the optional
 Picador integration test. The test checks archive navigation, extraction, geometry,
 materials, rigging, camera thresholds and profile overrides. It rejects external
 process launches, GLB input and reads from the local development cache.
+
+For a material check in a clean Blender session, run
+`blender --background --factory-startup --python-exit-code 1 --python tests/shader_smoke.py`.
+Append `-- "<local template directory>" <source ID>` with a compatible vehicle
+to exercise every preset, edit unsaved image pixels, round-trip a longer name,
+and verify that only the three model files reach the destination.
+
+For an installed extension, check registration with `addon_utils.check(module)[1]`
+and verify **Scan folder** in a second Blender process. A factory startup with
+`--addons` can register the extension for that session without adding it to
+`bpy.context.preferences.addons`. Check saved enablement using the normal profile.
+
+For the optional wiki checks, set `BTVI_PHYSICS_REPORT` to an all-car report
+from the current `tools/fragment_physics.py -- --all-cars`. Check that its
+`summary` includes both `validated_hulls` and `smaller_lower_median` before
+reusing an older report. The car count alone cannot identify a complete audit.
 
 Keep personal samples in `local-assets/` and temporary analysis in `.local/`.
 Use synthetic resources for committed tests. Check `git rev-parse --show-toplevel`

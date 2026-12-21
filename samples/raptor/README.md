@@ -2,7 +2,7 @@
 
 A four-door pickup for learning part separation, wheel alignment and level-of-detail preparation. Designed for Blender 4.5. The download contains the model, materials, an authoring rig, four levels of detail, studio previews and a reproducible build recipe.
 
-**Scope**. This is a Blender authoring sample. It has no installable game package. The custom mesh has not been converted to native ZFT, registered or spawned in GTA VI. The proposed name `raptorpol` is reserved here for planning only.
+**Scope**. This is a Blender authoring sample. It has no installable game package. The separate [geometry experiment](../../docs/wiki/Raptor-geometry.md) uses a private donor and test identity. The proposed name `raptorpol` is reserved here for planning only.
 
 ## Credit and license
 
@@ -54,6 +54,26 @@ $Blender = 'C:\Path\To\blender.exe'
 To check the supplied scene without rebuilding, pass a dot as the final argument to check.py. The check reopens the scene, verifies packed images against the separate files and exercises 11 moving bones at four levels. Background mode keeps your current Blender session untouched.
 
 The builder targets one GLB revision. Compare Get-FileHash output with the source in measurements.json before rebuilding. If it differs, review the new hierarchy and update the part map and measurements together. Do not remove the revision check to force a different file through.
+
+## Game geometry study
+
+Use the repository scripts with the rebuilt source scene and a new private output folder.
+The output consists of four body collections in `Raptor-Game.blend`, corner data
+for each level and edge counts. The original collections stay hidden for reference.
+Wheels are separate runtime resources. The exchange files are inputs to a private
+writer and cannot be loaded by the game directly.
+
+```powershell
+& $Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python check_bed.py
+& $Blender -b --factory-startup --disable-autoexec output/Raptor.blend --python-exit-code 1 --python game_lods.py -- game-study
+```
+
+Derive every level from High. Weld coincident geometric seams within each part
+before collapse, keeping UVs on corners until export. Collapsing across already
+split edges opened the bed liner. The bed test casts rays from inside, excludes
+the opposite face of the outer fender and checks both walls. It does not test
+collision or prove the whole truck is watertight. Inspect the window perimeter
+separately because collapsing coincident glass faces can tear out a pane.
 
 ## Optional material study
 

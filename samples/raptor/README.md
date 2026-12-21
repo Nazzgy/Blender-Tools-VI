@@ -4,7 +4,16 @@
 
 Use the standalone scene to study part separation, wheel alignment and four levels of detail in Blender 4.5 LTS. It includes 104 materials and all 80 images. The full ZIP also includes the source GLB, separate textures, seven studio previews and rebuild scripts.
 
-This is a Blender authoring sample. It has no installable game package. The separate [geometry experiment](https://github.com/Nazzgy/Blender-Tools-VI/blob/main/docs/wiki/Raptor-geometry.md) uses a private donor and test identity.
+## Export with two paths
+
+Enable Blender Tools VI 0.12.3 before opening the scene. In Object Mode, press **N** in the 3D Viewport and open **Blender Tools VI → Vehicle Export**. Set only these fields.
+
+1. **Template** selects a folder containing your own unpacked RSC8 files named `ganado_hi.zft`, `ganado_mid.zft` and `ganado.zft`. Each must include its 16-byte RSC8 header. The add-on's raw archive extraction alone omits this header.
+2. **New folder** selects a fresh destination outside that folder. Choose an existing parent and type a new final folder name such as `RaptorOut`. The exporter creates it after validation.
+
+Click **Check Inputs**, then **Export Vehicle**. Keep the saved shader assignments, High/Mid/Low/Base collections, origin offset, authored armature and collision settings. The hidden collision collection still exports. In **Text Editor**, open **VI Export fordraptor** to inspect the results.
+
+The three output files are `fordraptor_hi.zft` (High), `fordraptor_mid.zft` (Mid and Low) and `fordraptor.zft` (Base), each with embedded textures. Template files and game registration are separate. **In-game status · not yet tested.**
 
 ## Credit and license
 
@@ -17,7 +26,7 @@ Nazzgy / Blender Tools VI adapted the rest pose, aligned the origin, grouped mov
 1. Open **Raptor.blend** directly, or extract the whole sample ZIP and open the scene inside it. Select Material Preview to see the paint and police livery. Blender uses its packed images unless you unpack or reload them.
 2. In the Outliner, expand **Raptor**. High starts visible. Use the eye icons to show one level at a time. Use the camera icons to select a level for rendering.
 3. Enable overlays, select **Raptor | Rig** and enter Pose Mode. Select a door and press **R, Y, Y** to turn it around local Y. Try -55 degrees on door_dside_f and +55 on door_pside_f. Reset with Alt+R. The hood opens around the bonnet bone. The tailgate uses boot.
-4. Save edits under a new name. The original eight animation actions belong to Source/Raptor.glb. The Blender study uses a stationary rest pose with a separate posing rig. It has no scripted police lights, handling, collisions or damage behavior.
+4. Save edits under a new name. The original eight animation actions belong to Source/Raptor.glb. The sample uses a rest pose and an editable rig. It includes box and disc colliders. Emergency light logic, suspension constraints and damage behavior are outside the sample.
 
 ## Inspect the geometry
 
@@ -32,7 +41,7 @@ The truck faces +Y and uses Z up. The origin lies on the ground halfway between 
 | Front track | 1.803 |
 | Rear track | 1.803 |
 
-The 12-bone rig has a chassis root, four wheels, four doors, hood, tailgate and steering wheel. It uses rigid weights. Wheel positions come from geometry rather than source labels. The right-front and rear hinge placements are estimates. Check panel clearances manually. Brake and suspension parts remain study geometry.
+The 17-bone rig includes the chassis, body shell, four seats, four wheels, four doors, hood, tailgate and steering wheel. Each mesh has one rigid owner. The 28 collision shapes are in **Raptor collision**. The right-front and rear hinge placements are estimates. Check panel clearances manually.
 
 Switch between High, Mid, Low and Base using the same view. High preserves the original 657,791 triangles. The reduced levels are automatic drafts. Check the grille, door seams, handles, mirrors, wheel arches and emergency lights before using them in production. Review measurements.json for exact per-level counts, pivots and origin offset.
 
@@ -40,7 +49,7 @@ Switch between High, Mid, Low and Base using the same view. High preserves the o
 
 A four-door pickup is a better reference than a two-door model. In the local comparison, bison1800 had a wheelbase of 3.6353 m and tracks of 1.7418 and 1.7218 m. The Raptor is about 114 mm longer between axles. With the axle midpoint fixed, the front and rear need about 57 mm of adjustment in opposite directions. Do not scale the entire truck to make one dimension match.
 
-An in-game build still needs a compatible skeleton, suspension, glass, wheel and chassis slots, collision and damage geometry, shader mapping, native fragment export and streaming registration. Work from your own local game files when inspecting a donor. Do not bundle those files in this sample.
+The Ganado templates supply the resource layout and shader definitions. The sample supplies its own rest skeleton and collision shapes. In-game use still requires compatible metadata, vehicle registration and runtime testing.
 
 ## Rebuild or test
 
@@ -52,10 +61,12 @@ $Blender = 'C:\Path\To\blender.exe'
 & $Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python Tools/check.py -- output
 & $Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python Tools/refine_materials.py -- output/Raptor.blend study/Raptor.blend
 & $Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python Tools/check.py -- study
-& $Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python Tools/preview.py -- study
+& $Blender -b --disable-autoexec --python-exit-code 1 --python Tools/prepare_export.py -- study/Raptor.blend ready/Raptor.blend
+& $Blender -b --disable-autoexec --python-exit-code 1 --python Tools/check_export.py -- ready/Raptor.blend
+& $Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python Tools/preview.py -- ready
 ```
 
-To check the supplied scene without rebuilding, extract the full sample ZIP and pass a dot as the final argument to Tools/check.py. The check reopens the scene, verifies packed images against the separate files and exercises 11 moving bones at four levels. Background mode keeps your current Blender session untouched.
+The last preparation and export-check commands use the installed extension. To check the supplied scene without rebuilding, extract the full sample ZIP and pass a dot as the final argument to Tools/check.py. The check reopens the scene, verifies packed images against the separate files and exercises 11 moving bones at four levels. Run Tools/check_export.py with Raptor.blend to verify the saved presets and empty paths.
 
 The builder targets one GLB revision. Compare Get-FileHash output with the source in measurements.json before rebuilding. If it differs, review the new hierarchy and update the part map and measurements together. Do not remove the revision check to force a different file through.
 

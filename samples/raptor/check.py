@@ -27,7 +27,13 @@ if study:
                     if coord.type == "UVMAP" and item["surface"] != "Lighting":
                         assert node.uv_map == coord.uv_map, label
     print("PASS: verified the material study, window separation, trim and normal map UVs.")
-assert len(rig.data.bones)==12
+if "export" in report:
+    assert len(rig.data.bones)==report["export"]["bones"]==17
+    assert len(bpy.data.collections["Raptor collision"].objects)==report["export"]["shapes"]==28
+    assert report["export"]["vehicle_id"]=="fordraptor"
+    assert len(inventory)==104 and all(m["preset"]!="AUTO" for m in inventory.values())
+else:
+    assert len(rig.data.bones)==12
 assert report["triangles"]["High"]==657791
 counts=[]
 for level in ("High","Mid","Low","Base"):
@@ -63,7 +69,7 @@ for child in layer.children:
 bpy.context.view_layer.update()
 graph=bpy.context.evaluated_depsgraph_get()
 for bone in rig.pose.bones:
-    if bone.name=="chassis":
+    if bone.name in ("chassis", "bodyshell") or bone.name.startswith("seat_"):
         continue
     probes=[]
     for level in layer.children:

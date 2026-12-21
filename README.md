@@ -40,9 +40,20 @@ before a separate in-game vehicle can be considered working.
 
 **[Download Raptor.blend](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.12.3/Raptor.blend)** · [Complete sample ZIP](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.12.3/Raptor-Police-Blender-Sample.zip) · [Pose and rebuild guide](samples/raptor/README.md)
 
-Open the scene directly in Blender 4.5 LTS. It includes a 12-bone rig, four levels
-of detail, 104 materials and 80 packed images. The ZIP also includes the original
-GLB, separate textures, studio previews and build scripts. Extract it before use.
+Open the scene in Blender 4.5 LTS with Blender Tools VI 0.12.3 enabled. The sample
+has 104 materials with assigned shaders, 80 packed images, four LODs, 17 bones and 28
+collision shapes. The ZIP also includes the original GLB, separate textures,
+studio previews and build scripts.
+
+In **N → Blender Tools VI → Vehicle Export**, set only two paths.
+
+1. For **Template**, choose the folder containing your own unpacked RSC8 files
+   `ganado_hi.zft`, `ganado_mid.zft` and `ganado.zft`.
+2. For **New folder**, enter a fresh destination outside the template folder.
+   The parent directory must exist and the final folder must be new.
+
+Click **Check Inputs**, then **Export Vehicle**. The output ID is `fordraptor`.
+The export is experimental and has not yet been tested in game.
 
 Model by [Vehsource | VHS Mods](https://sketchfab.com/3d-models/ford-f150-raptor-police-2026-update-840ede58ed40499a9cf332e25129f0b2)
 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Nazzgy adapted

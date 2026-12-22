@@ -189,6 +189,8 @@ dynamic scaling or frame-by-frame render visibility.
 
 ## Vehicle Shaders and Vehicle Export
 
+[Which vehicle shader should I use?](docs/wiki/Vehicle-shaders.md) compares all 13 presets and shows how to connect textures for paint, glass, lights and other surfaces.
+
 Open **N → Blender Tools VI → Vehicle Shaders** or use Material Properties. **Create**
 adds a material slot. Assign it to the desired faces in Edit Mode. **Convert Copy**
 keeps the node graph and applies a preset to an independent material in the active slot.

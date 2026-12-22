@@ -12,6 +12,7 @@ A working notebook for vehicle authors. Each page separates the bytes we read, w
 | How do bones, fragment groups and collision shapes relate? | [Fragment physics](Fragment-physics.md) |
 | Which moving parts have explicit limits? | [Joints and damage](Joints-and-damage.md) |
 | Is hullinfo the same as the fragment collision? | [Hull grids](Hull-grids.md) |
+| Which shader should I use for paint, glass, lights or trim? | [Vehicle shader guide](Vehicle-shaders.md) |
 | Which surfaces and LODs should survive an import? | [Rendering and LODs](Rendering-and-LODs.md) |
 | How do we check and extend these findings? | [Evidence and experiments](Evidence-and-experiments.md) |
 

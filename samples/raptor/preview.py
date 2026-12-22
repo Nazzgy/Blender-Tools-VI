@@ -16,6 +16,8 @@ sc.cycles.max_bounces=4
 sc.cycles.transparent_max_bounces=8
 sc.render.resolution_x=960;sc.render.resolution_y=600;sc.render.resolution_percentage=100
 sc.render.image_settings.file_format='PNG'
+# Keep the local .blend path out of the public PNG metadata.
+sc.render.use_stamp_filename=False
 sc.world=bpy.data.worlds.new("Studio")
 sc.world.use_nodes=True
 sc.world.node_tree.nodes.get('Background').inputs[0].default_value=(.47,.56,.68,1)

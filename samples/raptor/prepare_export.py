@@ -13,7 +13,7 @@ import numpy as np
 from mathutils import Vector
 
 LEVELS = ("High", "Mid", "Low", "Base")
-GUIDE = """Raptor Police  /  Blender Tools VI 0.12.3
+GUIDE = """Raptor Police  /  Blender Tools VI 0.13.1
 
 1. Enable Blender Tools VI. In the 3D Viewport press N and open Blender Tools VI.
 2. In Vehicle Export, choose the Template folder containing your own unpacked

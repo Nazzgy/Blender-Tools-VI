@@ -2,7 +2,7 @@
 
 ## Choose a layout
 
-In Object Mode open **Blender Tools VI → Vehicle Rig & Collision → New Vehicle Rig** in the 3D View sidebar. **Basic** works offline from dimensions. The 0.13.1 development build also provides 29 reference layouts. Nothing is written to the game.
+In Object Mode open **Blender Tools VI → Vehicle Rig & Collision → New Vehicle Rig** in the 3D View sidebar. **Basic** works offline from dimensions. Version 0.13.1 also provides 29 reference layouts. Nothing is written to the game.
 
 1. Choose **Vehicle type** and **Layout**. Each row gives the source ID and the measured counts. Axles and steering side come from that layout. For example, choose **Truck → biff** for three axles or **Truck → benson** for two.
 2. Select the game folder, or a folder with all three unpacked RSC8 fragments for that exact ID. For **Pickup → bison1800**, supply `bison1800_hi.zft`, `bison1800_mid.zft` and `bison1800.zft`. A previously selected game folder is reused when available. The rig reads the reference at creation time. No game files are bundled.

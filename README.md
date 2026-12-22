@@ -4,26 +4,40 @@ Blender Tools VI is a Blender 4.5 LTS extension for **Grand Theft Auto VI** vehi
 Browse RPF9 archives, compare levels of detail, edit vehicle materials and export
 three ZFT model files with embedded textures.
 
-> **0.12.3 · In-game status · not yet tested**
->
-> The new deformation records have passed offline checks. Opening doors, the hood
-> and the tailgate still needs verification in game. PC compatibility is unverified.
+> **0.13.1 · Experimental vehicle export**
+> Blender poses and ZFT readback have been checked. The public sample and
+> generated rigs still need in-game testing. [Known limitations](#known-limitations)
 
-**[Download with RPF9 names (recommended)](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.12.3/blender_tools_vi-0.12.3-with-names.zip)** · [Smaller ZIP without the vocabulary](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.12.3/blender_tools_vi-0.12.3.zip) · [Release notes](https://github.com/Nazzgy/Blender-Tools-VI/releases/tag/v0.12.3)
+**[Download with RPF9 names (recommended)](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.13.1/blender_tools_vi-0.13.1-with-names.zip)** · [Smaller ZIP without the vocabulary](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.13.1/blender_tools_vi-0.13.1.zip) · [Release notes](https://github.com/Nazzgy/Blender-Tools-VI/releases/tag/v0.13.1)
 
 [How Blender Tools VI and RPF9 Explorer work together](docs/shared-workflow.md) covers the planned drag-and-drop workflow for vehicles, buildings, characters, clothing and animations.
 
-## What changed in 0.12.3
+## What changed in 0.13.1
 
-The exporter now writes a separate deformation record for every vertex.
-Earlier exports could stretch triangles across a door opening or the bed of
-a pickup as a panel moved. The exporter now checks that the deformation record
-matches the rigid bone and rest position when it reads the file back.
+**New Vehicle Rig** now offers [29 reference layouts for 11 vehicle types](docs/wiki/Vehicle-rig-generator.md).
+Choose a stock layout, set passengers and exhaust outlets, then select a marker
+in the sidebar and press **G** to position it. **Basic** still works from dimensions
+alone. [Full changelog](CHANGELOG.md)
 
-If you exported a vehicle with an earlier version, **re-export all four LODs**
-from the original Blender scene into a new folder. Installing the update leaves
-existing ZFT files unchanged. Check the moving panels at several distances before
-using the export in a regular game profile.
+## Known limitations
+
+- **Damage and physics.** A separate in-game Raptor test showed severe damage after contact.
+  The cause remains open. Check the collision boxes, mass, wheel centres and suspension
+  on your own model. The generator does not recreate suspension solvers, breakable glass
+  or a complete damage model.
+- **Paint and lights.** The material preview approximates the game. Vehicle colour tables
+  can override paint. A Blender clear coat does not automatically transfer to the game.
+  Custom liveries and working emergency lights still need vehicle-specific setup.
+- **Rigging.** Export uses one rigid bone per mesh. Test doors, hood and tailgate movement
+  at every LOD. Sliding doors, aircraft, rail vehicles and tracked layouts need manual work.
+  Automatic mesh binding and general weighted skin export remain open.
+- **Validation and file support.** Check Inputs covers the current vehicle workflow.
+  The full Model Validator and native import and export across all eight model types
+  are planned. Export requires compatible vehicle templates. PC compatibility is unverified.
+
+Re-export all four LODs if you are upgrading from before 0.12.3. That release
+corrected deformation records that could stretch moving panels. Installing the
+extension leaves previously exported files unchanged.
 
 | I want to… | Start here |
 | --- | --- |
@@ -40,9 +54,9 @@ before a separate in-game vehicle can be considered working.
 
 ## Raptor Police sample
 
-**[Download Raptor.blend](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.12.3/Raptor.blend)** · [Complete sample ZIP](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.12.3/Raptor-Police-Blender-Sample.zip) · [Pose and rebuild guide](samples/raptor/README.md)
+**[Download Raptor.blend](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.13.1/Raptor.blend)** · [Complete sample ZIP](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.13.1/Raptor-Police-Blender-Sample.zip) · [Pose and rebuild guide](samples/raptor/README.md)
 
-Open the scene in Blender 4.5 LTS with Blender Tools VI 0.12.3 enabled. The sample
+Open the scene in Blender 4.5 LTS with Blender Tools VI 0.13.1 enabled. The sample
 has 104 materials with assigned shaders, 80 packed images, four LODs, 17 bones and 28
 collision shapes. The ZIP also includes the original GLB, separate textures,
 studio previews and build scripts.
@@ -55,7 +69,8 @@ In **N → Blender Tools VI → Vehicle Export**, set only two paths.
    The parent directory must exist and the final folder must be new.
 
 Click **Check Inputs**, then **Export Vehicle**. The output ID is `fordraptor`.
-The export is experimental and has not yet been tested in game.
+The public sample uses its own 17-bone rig and opaque livery. It is separate from
+the in-game Raptor test and has not yet been tested in game.
 
 Model by [Vehsource | VHS Mods](https://sketchfab.com/3d-models/ford-f150-raptor-police-2026-update-840ede58ed40499a9cf332e25129f0b2)
 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Nazzgy adapted
@@ -63,7 +78,7 @@ the rig, levels of detail and materials. The sample contains no GTA VI resources
 
 ## Standalone extension
 
-Version 0.12.3 runs entirely inside Blender. The standard ZIP contains only Python
+Version 0.13.1 runs entirely inside Blender. The standard ZIP contains only Python
 modules and the extension manifest. It uses Blender's bundled Python, NumPy,
 mathutils and bpy. No helper programs, native plugins, downloaded indexes,
 external Python environment or model converters are needed.
@@ -78,8 +93,8 @@ The archive layout is build-specific. An unsupported installation may fail to op
 1. Use Blender 4.5 LTS. In **Edit → Preferences → Add-ons**, open the menu
    and choose **Install from Disk**.
 2. Select **one** ZIP and enable **Blender Tools VI**. Use
-   `blender_tools_vi-0.12.3-with-names.zip` for the bundled vocabulary or
-   `blender_tools_vi-0.12.3.zip` for the smaller installation.
+   `blender_tools_vi-0.13.1-with-names.zip` for the bundled vocabulary or
+   `blender_tools_vi-0.13.1.zip` for the smaller installation.
    To make the ZIP from source, see [Build and test](#build-and-test).
 3. In the 3D Viewport press **N** and open the **Blender Tools VI** tab.
    To browse archives, choose the game installation root in **RPF9 Explorer** and click **Scan folder**.
@@ -239,13 +254,12 @@ for RPF9 packaging. No archive, shared texture database or registration table is
 
 ### Author a rig and collision from scratch
 
-The development build adds [29 reference layouts across 11 vehicle types](docs/wiki/Vehicle-rig-generator.md).
+Version 0.13.1 includes [29 reference layouts across 11 vehicle types](docs/wiki/Vehicle-rig-generator.md).
 Choose **Basic** for the dimension-only workflow below. For an editable stock
 layout, choose a vehicle type, a reference and the game or extracted ZFT folder.
 Set **Passengers** separately from the driver and choose the **Exhaust** side.
 Click a marker name in **Vehicle Rig & Collision** and press **G** to position it.
 Panel hinges, helper chains and collision proxies are hidden initially and stay in the export.
-The published 0.12.3 download still uses the basic generator.
 
 1. In Object Mode open **Vehicle Rig & Collision → New Vehicle Rig**. Set the
    wheelbase, track, tyre dimensions and body dimensions. This creates a separate

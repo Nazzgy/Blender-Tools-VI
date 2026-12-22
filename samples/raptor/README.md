@@ -1,12 +1,12 @@
 # Raptor Police | Blender vehicle sample
 
-**[Download Raptor.blend](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.12.3/Raptor.blend)** · [Complete sample ZIP](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.12.3/Raptor-Police-Blender-Sample.zip)
+**[Download Raptor.blend](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.13.1/Raptor.blend)** · [Complete sample ZIP](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.13.1/Raptor-Police-Blender-Sample.zip)
 
 Use the standalone scene to study part separation, wheel alignment and four levels of detail in Blender 4.5 LTS. It includes 104 materials and all 80 images. The full ZIP also includes the source GLB, separate textures, seven studio previews and rebuild scripts.
 
 ## Export with two paths
 
-Enable Blender Tools VI 0.12.3 before opening the scene. In Object Mode, press **N** in the 3D Viewport and open **Blender Tools VI → Vehicle Export**. Set only these fields.
+Enable Blender Tools VI 0.13.1 before opening the scene. In Object Mode, press **N** in the 3D Viewport and open **Blender Tools VI → Vehicle Export**. Set only these fields.
 
 1. **Template** selects a folder containing your own unpacked RSC8 files named `ganado_hi.zft`, `ganado_mid.zft` and `ganado.zft`. Each must include its 16-byte RSC8 header. The add-on's raw archive extraction alone omits this header.
 2. **New folder** selects a fresh destination outside that folder. Choose an existing parent and type a new final folder name such as `RaptorOut`. The exporter creates it after validation.

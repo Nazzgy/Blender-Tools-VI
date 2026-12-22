@@ -21,6 +21,27 @@ class Joint:
     name: str
     parent: int
     world: np.ndarray
+    limits: tuple | None = None
+    flags: int = 0xC077
+    metadata: int = 3
+
+
+def rotations(r, drawable):
+    """Local XYZ minimum and maximum angles, keyed by native name ID."""
+    if not r.u(drawable + 144, "Q"):
+        return {}
+    header = r.ptr(drawable + 144)
+    count = r.u(header + 40, "I")
+    if not count:
+        return {}
+    records = r.ptr(header + 48)
+    require(count <= 4096 and records + count * 48 <= r.end, "Invalid rotation limits")
+    result = {}
+    for i in range(count):
+        *angles, key = struct.unpack_from("<3f4x3f4xI", r.data, records + i * 48)
+        require(key not in result, "Duplicate rotation limits")
+        result[key] = tuple(angles)
+    return result
 
 
 @dataclass
@@ -239,6 +260,14 @@ class Chassis:
                 f"Use one depth-first hierarchy under chassis: {j.name}",
             )
             rigid(j.world)
+            if j.limits is not None:
+                require(
+                    len(j.limits) == 6
+                    and np.isfinite(j.limits).all()
+                    and all(lo <= hi for lo, hi in zip(j.limits[:3], j.limits[3:])),
+                    f"{j.name}: invalid rotation range",
+                )
+            require(0 <= j.flags <= 65535 and 0 <= j.metadata <= 65535, "Invalid bone flags")
             self.ids[j.name] = i
             self.child[j.parent].append(i)
             self.keys.extend([(joaat(j.name), i), (tag(j.name) if i else 0, i)])
@@ -269,6 +298,8 @@ class Chassis:
             rigid(c.world)
             self.groups[c.bone].append(c)
         require("chassis" in self.groups, "Add at least one collision box on chassis")
+        # Group zero owns the fragment. Mesh names (e.g. bonnet) may sort before chassis.
+        self.groups = {k: self.groups[k] for k in self.ids if k in self.groups}
         self.shapes = [c for k in self.groups for c in self.groups[k]]
         self.shape_keys = [joaat(c.name) for c in self.shapes]
         require(len(set(self.shape_keys)) == len(self.shapes), "Duplicate collision name")
@@ -312,8 +343,8 @@ class Chassis:
                 "<HHhhHHHH",
                 v,
                 at + 64,
-                0xD077 if self.child[i] else 0xC077,
-                3,
+                (j.flags & ~0x1000) | (0x1000 if self.child[i] else 0),
+                j.metadata,
                 sibling,
                 j.parent,
                 i,
@@ -324,9 +355,28 @@ class Chassis:
             struct.pack_into("<h", v, parents + 2 * i, j.parent)
             matrix(v, inv + i * 64, np.linalg.inv(j.world))
             matrix(v, local + i * 64, m, (0, 0x40800000, 0xC0400000, h))
-        # Skeleton-specific limits, joint metadata and window damage do not carry over.
+        # Discard stale template links before writing the new rig's local limits.
         for at in (o + 144, 56, 240, 248):
             struct.pack_into("<Q", v, at, 0)
+        limited = [j for j in self.joints if j.limits is not None]
+        if limited:
+            header = alloc(v, 80)
+            link(v, o + 144, header)
+            struct.pack_into("<I", v, header + 16, 1)
+            struct.pack_into("<II", v, header + 40, len(limited), len(limited))
+            records = alloc(v, 48 * len(limited))
+            link(v, header + 48, records)
+            for i, j in enumerate(limited):
+                struct.pack_into(
+                    "<4f4fI",
+                    v,
+                    records + i * 48,
+                    *j.limits[:3],
+                    -math.pi,
+                    *j.limits[3:],
+                    math.pi,
+                    joaat(j.name),
+                )
         struct.pack_into("<I", v, 256, n)
 
     def write(self, v):
@@ -436,8 +486,23 @@ class Chassis:
             if u(index + 8 * i) != 0xFFFFFFFF
         }
         require(actual == set(self.keys), "Invalid bone hash table")
+        limits = rotations(r, o)
+        expected = {joaat(j.name): j.limits for j in self.joints if j.limits is not None}
+        require(
+            limits.keys() == expected.keys()
+            and all(np.allclose(limits[k], v) for k, v in expected.items()),
+            "Rotation limits mismatch",
+        )
         worlds = []
         for i, (j, bone) in enumerate(zip(self.joints, bones)):
+            record = p(sk + 40) + i * 80
+            require(
+                u(record + 28) == joaat(j.name)
+                and u(record + 74, "H") == (tag(j.name) if i else 0)
+                and u(record + 64, "H") == ((j.flags & ~0x1000) | (0x1000 if self.child[i] else 0))
+                and u(record + 66, "H") == j.metadata,
+                f"Invalid bone identity or flags: {j.name}",
+            )
             require(
                 bone[:2] == (j.name, j.parent) and u(p(sk + 64) + 2 * i, "h") == j.parent,
                 "Invalid bone hierarchy",
@@ -451,6 +516,7 @@ class Chassis:
                 "Invalid rest pose",
             )
         comp = p(p(16) + 32)
+        require(u(p(32) + 16, "H") == 0 and u(p(32) + 8) == joaat("chassis"), "Invalid chassis group")
         require(u(54, "H") == u(comp + 152, "H") == len(self.shapes), "Child count mismatch")
         for i, c in enumerate(self.shapes):
             a = p(40) + i * 80

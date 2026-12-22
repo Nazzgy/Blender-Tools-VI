@@ -185,7 +185,7 @@ class Resource:
                 child = children+80*self.u(group+26,"H")
                 bound = self.ptr(bounds+8*self.u(child+74,"H"))
                 width,radius = self.u(bound+32,"f"), self.u(bound+40,"f")
-                if 0.02 < width < 1 and 0.05 < radius < 3:
+                if self.u(bound+16,"B") == 8 and 0.001 < width < 1 and 0.05 < radius < 3:
                     result[hashes[key]] = width,radius
         except (ValueError,struct.error):
             pass

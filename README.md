@@ -239,6 +239,14 @@ for RPF9 packaging. No archive, shared texture database or registration table is
 
 ### Author a rig and collision from scratch
 
+The development build adds [29 reference layouts across 11 vehicle types](docs/wiki/Vehicle-rig-generator.md).
+Choose **Basic** for the dimension-only workflow below. For an editable stock
+layout, choose a vehicle type, a reference and the game or extracted ZFT folder.
+Set **Passengers** separately from the driver and choose the **Exhaust** side.
+Click a marker name in **Vehicle Rig & Collision** and press **G** to position it.
+Panel hinges, helper chains and collision proxies are hidden initially and stay in the export.
+The published 0.12.3 download still uses the basic generator.
+
 1. In Object Mode open **Vehicle Rig & Collision → New Vehicle Rig**. Set the
    wheelbase, track, tyre dimensions and body dimensions. This creates a separate
    editable armature and wireframe collection. Alternatively choose your own

@@ -10,6 +10,7 @@ A working notebook for vehicle authors. Each page separates the bytes we read, w
 | Can we stage an unchanged car with a new key? | [Stock copy experiment](Stock-copy-experiment.md) |
 | Did the spawned car actually use our mesh? | [Raptor geometry trial](Raptor-geometry.md) |
 | How do bones, fragment groups and collision shapes relate? | [Fragment physics](Fragment-physics.md) |
+| Which stock layouts can I use to build an editable rig? | [Vehicle rig generator](Vehicle-rig-generator.md) |
 | Which moving parts have explicit limits? | [Joints and damage](Joints-and-damage.md) |
 | Is hullinfo the same as the fragment collision? | [Hull grids](Hull-grids.md) |
 | Which shader should I use for paint, glass, lights or trim? | [Vehicle shader guide](Vehicle-shaders.md) |

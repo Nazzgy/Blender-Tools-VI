@@ -137,7 +137,11 @@ def test():
         cfg.offset = (0, 0, -0.8)
         assert bpy.ops.btvi.new_rig(wheelbase=3.7, track=1.8, radius=0.45) == {"FINISHED"}
         arm = cfg.armature
-        assert len(arm.data.bones) == 9 and len(cfg.bounds.objects) == 7
+        assert len(cfg.bounds.objects) == 7
+        assert set(arm.data.bones.keys()) == set(
+            "chassis_dummy chassis bodyshell wheel_lr chassis_lowlod wheel_lf fuel_tank wheel_rr engine "
+            "seat_dside_f wheel_lr_drive overheat dashglow exhaust wheel_lf_drive wheel_rf steeringwheel seat_pside_f".split()
+        )
         from blender_tools_vi.rig_ui import capture
 
         setup = capture(cfg)
@@ -167,7 +171,7 @@ def test():
         for suffix, levels in wr.BODIES:
             result = wr.read_resource((stage / (cfg.stem + suffix)).read_bytes())
             native = result.skeleton(result.ptr(24))
-            assert len(native) == 10
+            assert len(native) == 19
             ids = {b[0]: i for i, b in enumerate(native)}
             assert native[ids["rack"]][1] == ids["bodyshell"]
             phys = inspect(result)
@@ -178,6 +182,19 @@ def test():
             for i in range(len(levels)):
                 for shader, (v, t, streams) in result.parts(result.ptr(24), i):
                     assert np.all(streams[20][:, 0] == ids["rack"])
+        assert bpy.ops.btvi.new_rig(passengers=3, exhaust_side="BOTH") == {"FINISHED"}
+        both = capture(cfg)
+        assert {"seat_dside_r", "seat_pside_r", "exhaust", "exhaust_2"} <= both.ids.keys()
+        assert (
+            both.joints[both.ids["exhaust"]].world[0, 3]
+            < 0
+            < both.joints[both.ids["exhaust_2"]].world[0, 3]
+        )
+        assert bpy.ops.btvi.new_rig(passengers=1, exhaust_side="RIGHT") == {"FINISHED"}
+        right = capture(cfg)
+        assert right.joints[right.ids["exhaust"]].world[0, 3] > 0 and "exhaust_2" not in right.ids
+        assert bpy.ops.btvi.new_rig(passengers=0, exhaust_side="NONE") == {"FINISHED"}
+        assert not {"seat_pside_f", "exhaust"} & capture(cfg).ids.keys()
         print("PASS: new armature, edited rest pose, rotated collider, all four LODs")
 
 

@@ -3,6 +3,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 from . import archive, geometry, materials, profiles, rpf, textures, vehicle
+from .rig_layouts import WHEELS
 
 
 def rig(context, child, bones, anchor):
@@ -108,7 +109,7 @@ def wheels(child, car, suffix, positions, anchor, arm, bounds):
             mat = materials.create(car,*shaders[si],name)
             original = None
             for key,point in positions.items():
-                if key not in ("wheel_lf","wheel_rf","wheel_lr","wheel_rr","wheel_lm","wheel_rm"):
+                if key not in WHEELS:
                     continue
                 label = f"{name} | {key} | {j}"
                 if original is None:

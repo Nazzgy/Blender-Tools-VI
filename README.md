@@ -11,6 +11,8 @@ three ZFT model files with embedded textures.
 
 **[Download with RPF9 names (recommended)](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.12.3/blender_tools_vi-0.12.3-with-names.zip)** · [Smaller ZIP without the vocabulary](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.12.3/blender_tools_vi-0.12.3.zip) · [Release notes](https://github.com/Nazzgy/Blender-Tools-VI/releases/tag/v0.12.3)
 
+[How Blender Tools VI and RPF9 Explorer work together](docs/shared-workflow.md) covers the planned drag-and-drop workflow for vehicles, buildings, characters, clothing and animations.
+
 ## What changed in 0.12.3
 
 The exporter now writes a separate deformation record for every vertex.

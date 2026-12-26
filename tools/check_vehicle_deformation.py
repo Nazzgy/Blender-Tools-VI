@@ -84,16 +84,30 @@ def inspect(folder, stem):
     poses = base.ptr(q + 32)
     require(base.u(q + 40, "H") == len(bones), "Missing marker poses")
     markers = {}
-    for i, (name, *_) in enumerate(bones):
-        if name in {"engine", "overheat", "fuel_tank"}:
-            at = poses + 48 * i
+    for i, (name, parent, *_) in enumerate(bones):
+        at = poses + 48 * i
+        flags = base.u(at, "H")
+        require(base.u(at + 2, "h") == parent and -1 <= parent < i, "Invalid marker parent")
+        if flags & 512:
+            # Follow the serialized parent table independently of the writer.
+            head = i
+            while bones[head][1] >= 0 and base.u(poses + 48 * bones[head][1], "H") & 512:
+                head = bones[head][1]
+                require(0 <= head < i and -1 <= bones[head][1] < head, "Invalid marker chain")
+            anchor = poses + 48 * head
+            require(
+                base.u(anchor, "H") & 1 and base.u(anchor + 8, "H") < len(cells),
+                f"Unbound deformation chain: {bones[head][0]}",
+            )
+        if flags & 1 or name in {"engine", "overheat", "fuel_tank"}:
             record = base.array(at + 8, "H", 4).reshape(1, 4)
             measured = interpolate(record, nodes, cells)[0]
             require(
                 np.linalg.norm(measured - base.array(at + 16, "f", 3)) < 0.00005,
                 f"Deformation marker is out of place: {name}",
             )
-            markers[name] = float(interpolate(record, delta, cells)[0, 1])
+            if name in {"engine", "overheat", "fuel_tank"}:
+                markers[name] = float(interpolate(record, delta, cells)[0, 1])
     levels = {}
     for suffix, lods in wr.BODIES:
         r = base if suffix == ".zft" else wr.read_resource((folder / (stem + suffix)).read_bytes())

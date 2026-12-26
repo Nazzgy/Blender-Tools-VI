@@ -10,6 +10,54 @@ except ImportError:
 
 @unittest.skipIf(np is None, "Use Blender's Python")
 class FreshFragmentTests(unittest.TestCase):
+    def test_skeleton_counts_wheel_markers_and_rotational_limits(self):
+        import struct
+
+        from blender_tools_vi.geometry import Resource
+        from blender_tools_vi.vehicle_fragment import create
+
+        for limited in (False, True):
+            rig = self.rig((0, 0, 0, 0.5, 0, 0) if limited else None)
+            rig.joints[1].metadata = 7
+            rig.joints[2].flags |= 8  # A muted constraint must clear stale flags.
+            v = create("pickup", ".zft", rig)
+            r = Resource(v, len(v))
+            sk = r.ptr(r.ptr(24) + 24)
+            hub = r.ptr(sk + 40) + 2 * 80
+            self.assertEqual(r.u(sk + 118, "H"), 1 + limited)
+            self.assertEqual(bool(r.u(hub + 64, "H") & 8), limited)
+            self.assertEqual(r.u(hub + 66, "H"), 7 if limited else 3)
+            struct.pack_into("<H", v, sk + 118, 0)
+            with self.assertRaisesRegex(ValueError, "metadata count"):
+                rig.verify(r)
+
+    def test_group_and_child_allocation_headers(self):
+        import struct
+
+        from blender_tools_vi.geometry import Resource
+        from blender_tools_vi.vehicle_fragment import create
+
+        rig = self.rig()
+        for suffix in (".zft", "_mid.zft", "_hi.zft"):
+            v = create("pickup", suffix, rig)
+            r = Resource(v, len(v))
+            groups, children = r.ptr(32), r.ptr(40)
+            self.assertEqual(groups % 16, 8)
+            self.assertEqual(children % 16, 0)
+            self.assertEqual(r.u(groups - 8, "Q"), r.u(52, "H"))
+            self.assertEqual(r.u(children - 16, "Q"), r.u(54, "H"))
+            self.assertEqual(r.u(children - 8, "Q"), 0)
+            for offset in (groups - 8, children - 16, children - 8):
+                with self.subTest(suffix=suffix, offset=offset):
+                    damaged = v.copy()
+                    struct.pack_into("<Q", damaged, offset, 1 << 32)
+                    with self.assertRaisesRegex(ValueError, "physics allocation"):
+                        rig.verify(Resource(damaged, len(damaged)))
+            damaged = v.copy()
+            struct.pack_into("<H", damaged, children + 72, len(rig.groups))
+            with self.assertRaisesRegex(ValueError, "group index"):
+                rig.verify(Resource(damaged, len(damaged)))
+
     def test_authored_wheel_contact_and_nonzero_damage_thresholds(self):
         from blender_tools_vi import vehicle_writer as wr
         from blender_tools_vi.vehicle_fragment import create

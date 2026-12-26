@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import bpy
+import numpy as np
 from mathutils import Matrix
 
 sys.path.insert(0, str(Path.cwd()))
@@ -104,6 +105,27 @@ def test():
             assert stats[file]["cell_vertices"] > 0 and stats[file]["max_error_m"] < 0.00005
         assert proxy.matrix_world == posed and arm.data.pose_position == "POSE"
         print("PASS: Blender checked wheel contacts and encoded the shared body grid")
+        # Native pickups can use the same local wheel facing on both sides.
+        # Only right wheel render meshes turn. No mesh or rest bone is edited.
+        assert not cfg.turn_right_wheels
+        cfg.damage_grid = False
+        cfg.turn_right_wheels = True
+        cfg.output = str(Path(temp) / "wheels")
+        parts = []
+        for label in ("high", "mid", "low", "base"):
+            part = getattr(cfg, label).objects[0]
+            part.btvi_joint = "wheel_rf"
+            parts.append(part)
+        original = parts[0].matrix_world.copy()
+        assert bpy.ops.btvi.export_vehicle() == {"FINISHED"}
+        new = wr.read_resource((Path(cfg.output) / "author_test.zft").read_bytes())
+        axes = new.ptr(new.ptr(24) + 24)
+        idx = next(i for i, b in enumerate(new.skeleton(new.ptr(24))) if b[0] == "wheel_rf")
+        pivot = new.array(new.ptr(axes + 48) + idx * 64 + 48, "f", 3)
+        _, (v, _, _) = next(iter(new.parts(new.ptr(24), 0)))
+        np.testing.assert_allclose((v.max(0) + v.min(0))[:2] * .5, -2 * pivot[:2], atol=0.0001)
+        assert parts[0].matrix_world == original
+        print("PASS: right wheel turns about its own pivot only in the export")
 
 
 addon.register()

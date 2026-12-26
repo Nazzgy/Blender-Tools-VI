@@ -56,6 +56,12 @@ class BTVI_Package(bpy.types.PropertyGroup):
         description="Build an experimental shared cage for the body across all four LODs",
         default=False,
     )
+    turn_right_wheels: BoolProperty(
+        name="Turn right wheel meshes 180°",
+        description="Export outward-facing right rims and tyres with the same local facing as the left wheels. "
+                    "Only use for integrated wheel meshes on vehicles that turn the right wheels in game",
+        default=False,
+    )
     check_wheel_travel: BoolProperty(
         name="Check steering and suspension",
         description="Check tyre discs against other boxes throughout the selected range in model space",
@@ -418,6 +424,7 @@ class BTVI_PT_export(bpy.types.Panel):
             layout.prop(cfg, "armature")
             layout.prop(cfg, "bounds")
             layout.prop(cfg, "damage_grid")
+            layout.prop(cfg, "turn_right_wheels")
         else:
             layout.prop(cfg, "source")
             layout.prop(cfg, "template_id")

@@ -38,12 +38,19 @@ def bone_id(obj, bones):
     return bones[name]
 
 
-def corners(obj, offset):
+def corners(obj, offset, wheel_frame=None):
     mesh = obj.data
     matrix = np.array(obj.matrix_world)
     require(np.linalg.det(matrix[:3, :3]) > 1e-10, f"{obj.name}: apply negative or zero scale")
     points = fetch(mesh.vertices, "co", 3).astype(float) @ matrix[:3, :3].T + matrix[:3, 3] + offset
     normals = fetch(mesh.corner_normals, "vector", 3).astype(float) @ np.linalg.inv(matrix[:3, :3])
+    if wheel_frame is not None:
+        # A half turn around the joint's local vertical keeps winding and UVs.
+        center = wheel_frame[:3, 3]
+        axis = wheel_frame[:3, 2]
+        turn = 2 * np.outer(axis, axis) - np.eye(3)
+        points = (points - center) @ turn.T + center
+        normals = normals @ turn.T
     normals /= np.maximum(1e-12, np.linalg.norm(normals, axis=1, keepdims=True))
     loops = fetch(mesh.loop_triangles, "loops", 3, "i")
     ids = fetch(mesh.loops, "vertex_index", 1, "i").ravel()
@@ -84,7 +91,7 @@ def streams(plan, obj, loops, ids, points, normals):
     return result
 
 
-def collect(settings, levels, bones, validate_only=False):
+def collect(settings, levels, bones, validate_only=False, wheel_frames=None):
     groups, plans, indices, info = [], [], {}, {}
     for level in levels:
         count = 0
@@ -92,7 +99,8 @@ def collect(settings, levels, bones, validate_only=False):
         for obj in layer_objects(settings, level):
             bone = bone_id(obj, bones)
             require(not obj.data.is_editmode, f"Exit Edit Mode on {obj.name}")
-            for i, loops, ids, pts, normals in corners(obj, np.array(settings.offset)):
+            frame = wheel_frames.get(bone) if wheel_frames else None
+            for i, loops, ids, pts, normals in corners(obj, np.array(settings.offset), frame):
                 mat = obj.material_slots[i].material if i < len(obj.material_slots) else None
                 require(mat is not None, f"{obj.name}: empty material slot {i}")
                 try:
@@ -194,6 +202,16 @@ def _export_rest(settings, validate_only, src, dst):
             "No game or archive files were installed.",
         ],
     )
+    wheel_frames = {}
+    if src is None and settings.turn_right_wheels:
+        from .rig_layouts import WHEELS
+
+        wheel_frames = {
+            i: joint.world for i, joint in enumerate(chassis.joints)
+            if joint.name in WHEELS and joint.name.startswith("wheel_r")
+        }
+        require(wheel_frames, "Turn right wheel meshes requires right wheel joints")
+        report["turned_wheel_joints"] = [bones[i] for i in wheel_frames]
     grid = None
     collections = [layer_objects(settings, x) for x in ("High", "Mid", "Low", "Base")]
     if chassis:
@@ -248,7 +266,7 @@ def _export_rest(settings, validate_only, src, dst):
                 labels = (source_id + suffix[:-4], label)
                 writer.identity(r, labels[0])
             groups, plans, counts = collect(
-                settings, levels, {b: i for i, b in enumerate(bones)}, validate_only
+                settings, levels, {b: i for i, b in enumerate(bones)}, validate_only, wheel_frames
             )
             report["levels"].update(counts)
             report["materials"][f] = []

@@ -65,7 +65,9 @@ class DamageTests(unittest.TestCase):
         self.ch.verify(r, self.grid)
         self.assertEqual(r.u(q + 4), 4)
         self.assertEqual(r.u(p(q + 32) + 2 * 48, "H"), 513)
-        self.assertEqual(r.u(p(q + 32) + 3 * 48 + 8, "H"), 65535)
+        gate = p(q + 32) + 3 * 48
+        self.assertEqual(r.u(gate, "H"), 513)
+        self.assertLess(r.u(gate + 8, "H"), len(self.grid.cells))
         self.assertEqual(r.u(p(q + 256) + 32), 6)
         with self.assertRaisesRegex(ValueError, "deformation"):
             self.ch.verify(r)
@@ -85,6 +87,23 @@ class DamageTests(unittest.TestCase):
                 copy[at] ^= 0x7F
                 with self.assertRaises(ValueError):
                     self.ch.verify(Resource(copy, len(copy)), self.grid)
+
+    def test_only_descendants_can_inherit_a_moving_chain_cell(self):
+        from blender_tools_vi.vehicle_rig import Chassis, Joint
+        from blender_tools_vi.vehicle_damage import Grid
+
+        matrix = np.eye(4)
+        matrix[1, 3] = 3.45
+        rig = Chassis(self.ch.joints + [
+            Joint("suspension_lf", 0, matrix),
+            Joint("spacer_sus_lf", 4, matrix),
+            Joint("wheel_lf", 5, matrix),
+        ], self.ch.shapes)
+        grid = Grid(rig, self.grid.bounds)
+        poses = np.frombuffer(grid._markers, "<u2").reshape(-1, 24)
+        self.assertEqual(list(poses[4:, 0]), [513, 512, 512])
+        self.assertEqual(list(poses[5:, 4]), [65535, 65535])
+        np.testing.assert_allclose(grid.decode(poses[4:5, 4:8])[0], matrix[:3, 3], atol=0.00005)
 
     def test_regions_cover_both_sides_at_y_thirds(self):
         from blender_tools_vi.vehicle_damage import Grid

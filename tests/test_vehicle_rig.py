@@ -113,7 +113,12 @@ class AuthoredChassis(unittest.TestCase):
             vr.Collider("hub", "custom_spindle", 8, translate(-0.75, 1.3, 0), (0.1, 0.35, 0.35), 24),
         ]
         setup = vr.Chassis(bones, colliders)
+        # A template can own another array at 0x100. The bone allocation
+        # count belongs immediately before the new records wherever they land.
+        sentinel = bytes(range(16))
+        v[256:272] = sentinel
         setup.write(v)
+        self.assertEqual(v[256:272], sentinel)
         # Shader and geometry sections are still appended after this stage.
         v.extend(bytes(16))
         r = Resource(v, len(v))

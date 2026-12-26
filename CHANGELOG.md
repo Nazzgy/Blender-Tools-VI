@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.14.0](https://github.com/Nazzgy/Blender-Tools-VI/releases/tag/v0.14.0) · 2026-12-26
+
+### Vehicle export and physics
+
+- Export an authored vehicle from Blender without a source ZFT. The output contains three model files, four levels of detail and embedded textures. Game registration remains a separate step.
+- Preview steering, suspension and tyre clearance on a four-wheel rig. Match the preview angle and travel to your handling settings.
+- Optionally turn integrated right wheel meshes during export for models that use the same local wheel facing on both sides.
+- Build an optional shared deformation grid and verify its cells, rigid panel bindings and joint anchors across the exported set.
+- Fix independent sampler handles, joint storage, skeleton metadata counts and physics array headers. Preserve unrelated template data when replacing a skeleton.
+- Re-export old development builds before testing. Damage, suspension response, paint and emergency lights remain experimental. The public Raptor sample still uses two paths and has not yet been tested in game.
+
 ## [0.13.1](https://github.com/Nazzgy/Blender-Tools-VI/releases/tag/v0.13.1) · 2026-12-22
 
 ### Vehicle rigging

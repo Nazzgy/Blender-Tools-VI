@@ -310,6 +310,13 @@ class Chassis:
             self.boxes.append(np.stack([p - w, p + w]))
         self.box = union(self.boxes)
 
+    def bone_fields(self, i):
+        joint = self.joints[i]
+        flags = (joint.flags & ~0x1008) | (0x1000 if self.child[i] else 0)
+        if joint.limits is not None:
+            return flags | 8, joint.metadata | 4
+        return flags, joint.metadata
+
     def skeleton(self, v, o):
         n = len(self.joints)
         sk = alloc(v, 128)
@@ -334,7 +341,10 @@ class Chassis:
             (72, alloc(v, self.names)),
         ):
             link(v, sk + off, ptr)
-        struct.pack_into("<5H", v, sk + 108, n, n, n, n, n)
+        # The sixth count covers flagged joints including wheel markers,
+        # even when the fragment contains no rotation constraints.
+        mapped = sum(bool(self.bone_fields(i)[1] & 4) for i in range(n))
+        struct.pack_into("<6H", v, sk + 108, n, n, n, n, n, mapped)
         for i, j in enumerate(self.joints):
             at = records + 80 * i
             h = joaat(j.name)
@@ -348,8 +358,7 @@ class Chassis:
                 "<HHhhHHHH",
                 v,
                 at + 64,
-                (j.flags & ~0x1000) | (0x1000 if self.child[i] else 0),
-                j.metadata,
+                *self.bone_fields(i),
                 sibling,
                 j.parent,
                 i,
@@ -386,7 +395,6 @@ class Chassis:
                     math.pi,
                     joaat(j.name),
                 )
-        struct.pack_into("<I", v, 256, n)
 
     def write(self, v):
         from .rig_layouts import WHEELS
@@ -397,8 +405,12 @@ class Chassis:
         self.skeleton(v, o)
         groups = list(self.groups)
         ng, n = len(groups), len(self.shapes)
-        structure = alloc(v, 112 * ng)
-        children = alloc(v, 80 * n)
+        # Arrays carry independent 64-bit counts in front of their payloads.
+        # Groups start 8 bytes into the allocation, children start at +16.
+        structure = alloc(v, 8 + 112 * ng) + 8
+        children = alloc(v, 16 + 80 * n) + 16
+        struct.pack_into("<Q", v, structure - 8, ng)
+        struct.pack_into("<Q", v, children - 16, n)
         link(v, 32, structure)
         link(v, 40, children)
         struct.pack_into("<HH", v, 52, ng, n)
@@ -543,14 +555,18 @@ class Chassis:
             and all(np.allclose(limits[k], v) for k, v in expected.items()),
             "Rotation limits mismatch",
         )
+        require(
+            u(sk + 118, "H") == sum(bool(u(records + i * 80 + 66, "H") & 4) for i in range(len(bones))),
+            "Invalid skeleton metadata count",
+        )
         worlds = []
         for i, (j, bone) in enumerate(zip(self.joints, bones)):
             record = p(sk + 40) + i * 80
             require(
                 u(record + 28) == joaat(j.name)
                 and u(record + 74, "H") == (tag(j.name) if i else 0)
-                and u(record + 64, "H") == ((j.flags & ~0x1000) | (0x1000 if self.child[i] else 0))
-                and u(record + 66, "H") == j.metadata,
+                and (u(record + 64, "H"), u(record + 66, "H")) == self.bone_fields(i)
+                and bool(u(record + 64, "H") & 8) == (joaat(j.name) in limits),
                 f"Invalid bone identity or flags: {j.name}",
             )
             require(
@@ -567,6 +583,17 @@ class Chassis:
             )
         arch = p(16)
         comp = p(arch + 32)
+        groups, children = p(32), p(40)
+        require(
+            groups >= 8 and groups % 16 == 8
+            and children >= 16 and children % 16 == 0
+            and groups + 112 * len(self.groups) <= children - 16
+            and children + 80 * len(self.shapes) <= r.end
+            and u(groups - 8, "Q") == u(52, "H") == len(self.groups)
+            and u(children - 16, "Q") == u(54, "H") == len(self.shapes)
+            and u(children - 8, "Q") == 0,
+            "Invalid physics allocation header or span",
+        )
         require(u(p(32) + 16, "H") == 0 and u(p(32) + 8) == joaat("chassis"), "Invalid chassis group")
         require(u(54, "H") == u(comp + 152, "H") == len(self.shapes), "Child count mismatch")
         # Reconstruct the aggregate from the serialized children, independently
@@ -581,7 +608,9 @@ class Chassis:
         for i, c in enumerate(self.shapes):
             a = p(40) + i * 80
             b = p(a + 48)
-            group = p(32) + u(a + 72, "H") * 112
+            group_index = u(a + 72, "H")
+            require(group_index < len(self.groups), "Invalid collision group index")
+            group = groups + group_index * 112
             x = unpack_matrix(r, p(comp + 120) + i * 64)
             moments, volume, radius, margin = physical(c)
             diagonal = r.array(a + 32, "f", 3).astype(float)

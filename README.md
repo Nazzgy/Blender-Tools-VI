@@ -4,25 +4,31 @@ Blender Tools VI is a Blender 4.5 LTS extension for **Grand Theft Auto VI** vehi
 Browse RPF9 archives, compare levels of detail, edit vehicle materials and export
 three ZFT model files with embedded textures.
 
-> **0.13.1 · Experimental vehicle export**
+> **0.14.0 · Experimental vehicle export**
 > Blender poses and ZFT readback have been checked. The public sample and
 > generated rigs still need in-game testing. [Known limitations](#known-limitations)
 
-**[Download with RPF9 names (recommended)](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.13.1/blender_tools_vi-0.13.1-with-names.zip)** · [Smaller ZIP without the vocabulary](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.13.1/blender_tools_vi-0.13.1.zip) · [Release notes](https://github.com/Nazzgy/Blender-Tools-VI/releases/tag/v0.13.1)
+**[Download with RPF9 names (recommended)](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.14.0/blender_tools_vi-0.14.0-with-names.zip)** · [Smaller ZIP without the vocabulary](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.14.0/blender_tools_vi-0.14.0.zip) · [Release notes](https://github.com/Nazzgy/Blender-Tools-VI/releases/tag/v0.14.0)
 
 [How Blender Tools VI and RPF9 Explorer work together](docs/shared-workflow.md) covers the planned drag-and-drop workflow for vehicles, buildings, characters, clothing and animations.
 
-## What changed in 0.13.1
+## What changed in 0.14.0
 
-**New Vehicle Rig** now offers [29 reference layouts for 11 vehicle types](docs/wiki/Vehicle-rig-generator.md).
-Choose a stock layout, set passengers and exhaust outlets, then select a marker
-in the sidebar and press **G** to position it. **Basic** still works from dimensions
-alone. [Full changelog](CHANGELOG.md)
+Use [Build without a template](#template-free-offline-export) to export an
+authored rig, collision shapes and four levels of detail. Preview steering
+and suspension travel before export. Set the test limits to match your
+vehicle's handling and check the smallest gap at full lock and compression.
+
+**Re-export all three ZFTs together.** Earlier experimental exports can contain
+incorrect skeleton counts or missing physics and deformation bindings that
+contribute to in-game crashes. [Full changelog](CHANGELOG.md)
 
 ## Known limitations
 
 - **Damage and physics.** A separate in-game Raptor test showed severe damage after contact.
-  The cause remains open. Check the collision boxes, mass, wheel centres and suspension
+  Another test showed stretched front geometry after repeated impacts with the
+  experimental body grid enabled. Leave the grid off for a rigid baseline.
+  Check the collision boxes, mass, wheel centres and suspension
   on your own model. The generator does not recreate suspension solvers, breakable glass
   or a complete damage model.
 - **Paint and lights.** The material preview approximates the game. Vehicle colour tables
@@ -33,8 +39,8 @@ alone. [Full changelog](CHANGELOG.md)
   Automatic mesh binding and general weighted skin export remain open.
 - **Validation and file support.** Check Inputs covers the current vehicle workflow.
   The full Model Validator and native import and export across all eight model types
-  are planned. Release 0.13.1 requires compatible vehicle templates. The development
-  build also supports [template-free offline export](#template-free-offline-export).
+  are planned. The extension supports compatible vehicle templates and
+  experimental [template-free offline export](#template-free-offline-export).
   PC compatibility is unverified.
 
 Re-export all four LODs if you are upgrading from before 0.12.3. That release
@@ -56,9 +62,9 @@ before a separate in-game vehicle can be considered working.
 
 ## Raptor Police sample
 
-**[Download Raptor.blend](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.13.1/Raptor.blend)** · [Complete sample ZIP](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.13.1/Raptor-Police-Blender-Sample.zip) · [Pose and rebuild guide](samples/raptor/README.md)
+**[Download Raptor.blend](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.14.0/Raptor.blend)** · [Complete sample ZIP](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.14.0/Raptor-Police-Blender-Sample.zip) · [Pose and rebuild guide](samples/raptor/README.md)
 
-Open the scene in Blender 4.5 LTS with Blender Tools VI 0.13.1 enabled. The sample
+Open the scene in Blender 4.5 LTS with Blender Tools VI 0.14.0 enabled. The sample
 has 104 materials with assigned shaders, 80 packed images, four LODs, 17 bones and 28
 collision shapes. The ZIP also includes the original GLB, separate textures,
 studio previews and build scripts.
@@ -80,7 +86,7 @@ the rig, levels of detail and materials. The sample contains no GTA VI resources
 
 ## Standalone extension
 
-Version 0.13.1 runs entirely inside Blender. The standard ZIP contains only Python
+Version 0.14.0 runs entirely inside Blender. The standard ZIP contains only Python
 modules and the extension manifest. It uses Blender's bundled Python, NumPy,
 mathutils and bpy. No helper programs, native plugins, downloaded indexes,
 external Python environment or model converters are needed.
@@ -95,8 +101,8 @@ The archive layout is build-specific. An unsupported installation may fail to op
 1. Use Blender 4.5 LTS. In **Edit → Preferences → Add-ons**, open the menu
    and choose **Install from Disk**.
 2. Select **one** ZIP and enable **Blender Tools VI**. Use
-   `blender_tools_vi-0.13.1-with-names.zip` for the bundled vocabulary or
-   `blender_tools_vi-0.13.1.zip` for the smaller installation.
+   `blender_tools_vi-0.14.0-with-names.zip` for the bundled vocabulary or
+   `blender_tools_vi-0.14.0.zip` for the smaller installation.
    To make the ZIP from source, see [Build and test](#build-and-test).
 3. In the 3D Viewport press **N** and open the **Blender Tools VI** tab.
    To browse archives, choose the game installation root in **RPF9 Explorer** and click **Scan folder**.
@@ -256,7 +262,7 @@ for RPF9 packaging. No archive, shared texture database or registration table is
 
 ### Author a rig and collision from scratch
 
-Version 0.13.1 includes [29 reference layouts across 11 vehicle types](docs/wiki/Vehicle-rig-generator.md).
+Version 0.14.0 includes [29 reference layouts across 11 vehicle types](docs/wiki/Vehicle-rig-generator.md).
 Choose **Basic** for the dimension-only workflow below. For an editable stock
 layout, choose a vehicle type, a reference and the game or extracted ZFT folder.
 Set **Passengers** separately from the driver and choose the **Exhaust** side.
@@ -285,7 +291,7 @@ Panel hinges, helper chains and collision proxies are hidden initially and stay 
 
 ### Template-free offline export
 
-The development build can create a vehicle from scene data alone.
+Blender Tools VI can create a vehicle from scene data alone.
 Choose **Basic** or use an original armature and collision collection. In
 **Vehicle Export**, enable **Build without a template** and **Export authored rig
 and collision**. Choose the armature, collision collection, four LOD collections,
@@ -300,9 +306,16 @@ box can pass through both tyres even when its top matches the visible floor.
 
 #### Steering and wheel travel
 
-The development build adds **Steering and suspension controls** to **New Vehicle Rig → Basic**.
+If the right rims show their inner faces in game, try **Turn right wheel meshes 180°**
+in template-free mode. Use it only when integrated wheels face outward on both
+sides in Blender and the game turns the right wheels again. It rotates render
+geometry and normals about each right wheel's local Z axis during export.
+The source mesh, hubs, brake calipers and tyre collisions stay in place.
+Leave it off for meshes already authored with a common facing.
+
+Choose **Steering and suspension controls** under **New Vehicle Rig → Basic**.
 This option creates front steering pivots, independent front travel controls,
-a common rear carrier, camber joints and four drive markers. Bind a rolling
+a common rear carrier, camber joints, brake discs, spacers and four drive markers. Bind a rolling
 tyre to `wheel_lf` and its brake caliper to `hub_lf`, for example. Both follow
 steering and compression. Only the tyre follows wheel spin. Keep the steering
 axis vertical for this preview. The initial axis passes through the wheel
@@ -331,7 +344,8 @@ Changing a rig invalidates old deformation bindings. The default rigid export
 discards them. Enable **Body deformation grid** to generate one experimental
 cage for the authored chassis and body shell. Base owns the cage. Vertex
 records in every LOD reference it, while moving panels and wheels keep their
-direct joint bindings. Export the entire set together after each edit.
+direct joint bindings. The first moving joint in a chain also needs a valid cell at its pivot.
+The exporter creates this anchor and checks it on readback. Export the entire set together after each edit.
 
 To check a folder with Python and NumPy, run
 `python tools/check_vehicle_deformation.py <folder> <vehicle_id>`.
@@ -340,11 +354,12 @@ of each tier. It also moves the front nodes by 50 mm in memory to measure
 how far the body, engine and tank markers follow them. This tests geometric
 interpolation only.
 
-**Use a separate test profile.** One independently registered pickup on build
-1.0.2.1 spawned with the expected model ID and accepted the player in the
-driver seat. The test used additional registration tables and sidecars outside
-Blender. The three ZFTs alone do not install a vehicle. This test did not
-validate handling, impacts, suspension, all materials or other vehicle types.
+**Use a separate test profile.** On build 1.0.2.1, two instances of an
+independently registered pickup spawned together. The driver transferred
+between them, and the second pickup remained driveable after several
+collisions. This test used separate registration tables and sidecars outside
+Blender. The public sample uses a different rig. The three ZFTs alone do
+not install a vehicle. General stability and handling remain unverified.
 The six impact regions, compression curves, box distance samples and solver
 coefficients remain experimental. The writer distributes authored mass evenly
 across the grid. Several resource flags and shader fields remain unknown.
@@ -360,7 +375,7 @@ python -m unittest discover -s tests
 python tools/build.py
 ```
 
-The development branch also has two Blender checks that need no game files.
+There are two additional Blender checks that need no game files.
 The first exercises a complete four-level export from synthetic scene data.
 The second checks wheel controls, preview limits and pose restoration.
 

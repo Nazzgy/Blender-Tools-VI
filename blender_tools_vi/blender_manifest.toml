@@ -1,6 +1,6 @@
 schema_version = "1.0.0"
 id = "blender_tools_vi"
-version = "0.13.1"
+version = "0.14.0"
 name = "Blender Tools VI"
 tagline = "Browse RPF9, edit vehicle materials and export vehicle resources"
 maintainer = "Blender Tools VI contributors"

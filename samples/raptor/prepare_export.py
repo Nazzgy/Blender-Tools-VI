@@ -13,11 +13,12 @@ import numpy as np
 from mathutils import Vector
 
 LEVELS = ("High", "Mid", "Low", "Base")
-GUIDE = """Raptor Police  /  Blender Tools VI 0.13.1
+GUIDE = """Raptor Police  /  Blender Tools VI 0.14.0
 
 1. Enable Blender Tools VI. In the 3D Viewport press N and open Blender Tools VI.
-2. In Vehicle Export, choose the Template folder containing your own unpacked
-   RSC8 files named ganado_hi.zft, ganado_mid.zft and ganado.zft.
+2. In Vehicle Export, leave Build without a template off. Choose the Template
+   folder containing your unpacked RSC8 files ganado_hi.zft, ganado_mid.zft
+   and ganado.zft.
 3. Set New folder to a fresh destination outside the template folder.
    Choose an existing parent and type a new final folder name, e.g. RaptorOut.
 4. Click Check Inputs, then Export Vehicle. The export can take a few minutes.
@@ -138,6 +139,7 @@ def main():
     bpy.ops.wm.open_mainfile(filepath=str(src.resolve()), load_ui=True)
     sc = bpy.context.scene
     cfg = sc.btvi_export
+    cfg.template_free = False
     cfg.stem = "fordraptor"
     cfg.template_id = "ganado"
     cfg.source = cfg.output = ""

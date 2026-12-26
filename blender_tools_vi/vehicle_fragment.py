@@ -20,9 +20,10 @@ def create(stem: str, suffix: str, chassis) -> bytearray:
     name = stem + suffix.removesuffix(".zft")
     label = name.encode("ascii")
 
-    # Reserve the root through its bone count at +0x100. The two sealed
-    # sections each have a contiguous head and one separate 16-byte tail.
+    # Keep the existing standalone layout. Only this writer owns the 16
+    # bytes at +0x100. In a template this can be unrelated payload data.
     v = bytearray(0x110)
+    struct.pack_into("<I", v, 0x100, len(chassis.joints))
     info = wr.alloc(v, 16 + 4 * 16)
     wr.link(v, 8, info)
     struct.pack_into("<BB", v, info + 8, 2, 2)

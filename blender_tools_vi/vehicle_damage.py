@@ -50,7 +50,16 @@ class Grid:
             points.shape == (2, 3) and np.isfinite(points).all() and (points[0] <= points[1]).all(),
             "Invalid deformation mesh bounds",
         )
-        pivots = [j.world[:3, 3] for j in chassis.joints if j.name in _BODY | _MARKERS]
+        # A runtime hit on a moving joint walks up its 0x200 ancestors and
+        # reads a cell from the top of the chain. Rigid mesh weights do not
+        # supply that cell. Bind the pivot once and let descendants follow.
+        moving = {i for i, j in enumerate(chassis.joints) if j.name not in _BODY | {"overheat", "fuel_tank"}}
+        self.anchors = {i for i in moving if chassis.joints[i].parent not in moving}
+        self.moving = moving
+        pivots = [
+            j.world[:3, 3] for i, j in enumerate(chassis.joints)
+            if j.name in _BODY | _MARKERS or i in self.anchors
+        ]
         pts = np.vstack([points, *boxes, *pivots])
         # Include quantization drift at both ends of a boundary cell.
         self.bounds = np.array([pts.min(0) - 0.002, pts.max(0) + 0.002], dtype="<f4")
@@ -126,8 +135,8 @@ class Grid:
             coords = (_NONE, 0, 0, 0)
             if not i:
                 flags, owner, root = 0, _NONE, 0
-            elif i in self.body or joint.name in _MARKERS:
-                flags, owner, root = 513 if joint.name == "engine" else 1, 0, _NONE
+            elif i in self.body or joint.name in _MARKERS or i in self.anchors:
+                flags, owner, root = 513 if i in self.moving else 1, 0, _NONE
                 coords = self.bind([center])[0]
             else:
                 flags, owner, root = 512, _NONE, _NONE

@@ -127,9 +127,13 @@ def articulated():
     for suffix in ("lf", "rf", "lr", "rr"):
         bones = arm.data.bones
         assert bones["wheel_" + suffix].parent == bones["hub_" + suffix].parent == bones["camber_" + suffix]
-        assert bones["wheel_" + suffix + "_drive"].parent.name.startswith("suspension_")
+        assert bones["brakedisc_" + suffix].parent == bones["hub_" + suffix]
+        assert bones["spacer_wheel_" + suffix].parent == bones["camber_" + suffix]
+        spacer = bones["spacer_sus_" + suffix]
+        assert spacer.parent.name.startswith("suspension_")
+        assert bones["wheel_" + suffix + "_drive"].parent == (spacer if suffix.endswith("f") else spacer.parent)
     assert bones["camber_lf"].parent == bones["wheel_turn_lf"]
-    assert bones["camber_rr"].parent == bones["camber_lr"].parent
+    assert bones["camber_rr"].parent.parent == bones["camber_lr"].parent.parent
     proxy = next(o for o in cfg.bounds.all_objects if o.btvi_joint == "wheel_lf")
     original = channels(arm)
     home = proxy.matrix_world.translation.copy()

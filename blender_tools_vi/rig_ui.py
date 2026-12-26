@@ -406,6 +406,41 @@ def wheel_helpers(data):
             bone["vi_metadata"] = 7
         for bone in (hub, camber):
             bone["vi_flags"] = 0xC007
+    wheel_anchors(data)
+
+
+def wheel_anchors(data):
+    """Create the remaining wheel-map joints on a four-corner control rig."""
+    bones = data.edit_bones
+    corners = ("lf", "rf", "lr", "rr")
+    for suffix in corners:
+        for prefix in ("spacer_sus_", "spacer_wheel_", "brakedisc_"):
+            require(prefix + suffix not in bones, "Wheel map already exists")
+        for key in ("wheel_", "camber_", "hub_"):
+            require(key + suffix in bones, f"Missing {key}{suffix}")
+
+    def marker(name, parent, pivot, length, flags, metadata):
+        joint = bones.new(name)
+        joint.head = pivot
+        joint.tail = pivot + Vector((0, length, 0))
+        joint.parent = parent
+        joint["vi_flags"] = flags
+        joint["vi_metadata"] = metadata
+        return joint
+
+    for suffix in corners:
+        pivot = bones["wheel_" + suffix].head.copy()
+        camber = bones["camber_" + suffix]
+        front = suffix.endswith("f")
+        mount = bones["wheel_turn_" + suffix] if front else camber
+        spacer = marker("spacer_sus_" + suffix, mount.parent, pivot, .25, 0xC077, 3)
+        mount.parent = spacer
+        if front:
+            mount["vi_flags"] = 0xC007
+            mount["vi_metadata"] = 7
+            bones["wheel_" + suffix + "_drive"].parent = spacer
+        marker("spacer_wheel_" + suffix, camber, pivot, .105, 0xC077, 7)
+        marker("brakedisc_" + suffix, bones["hub_" + suffix], pivot, .075, 0xC007, 3)
 
 
 class BTVI_OT_new_rig(bpy.types.Operator):

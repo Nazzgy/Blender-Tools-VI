@@ -10,6 +10,33 @@ except ImportError:
 
 @unittest.skipIf(np is None, "Use Blender's Python")
 class FreshFragmentTests(unittest.TestCase):
+    def test_authored_wheel_contact_and_nonzero_damage_thresholds(self):
+        from blender_tools_vi import vehicle_writer as wr
+        from blender_tools_vi.vehicle_fragment import create
+        from blender_tools_vi.vehicle_rig import Chassis, Collider, Joint
+
+        mask = np.eye(4)
+        mask[:3, 3] = [-.9, 1.8, -.45]
+        rig = Chassis(
+            [Joint("chassis", -1, np.eye(4)), Joint("bodyshell", 0, np.eye(4)), Joint("wheel_lf", 0, mask)],
+            [Collider("rail", "chassis", 3, np.eye(4), (.5, 2, .15), 2000),
+             Collider("front", "wheel_lf", 8, mask, (.2, .48, .48), 45)],
+        )
+        data = create("pickup", ".zft", rig)
+        r = wr.Resource(data, len(data))
+        for i in range(2):
+            group = r.ptr(32) + 112*i
+            self.assertEqual(r.u(group + 34, "H"), 65535)
+            self.assertGreater(r.u(group + 48, "e"), 0)
+            self.assertGreater(r.u(group + 50, "e"), 0)
+            self.assertEqual(r.u(group + 104, "H"), i)
+        self.assertEqual(r.u(r.ptr(r.ptr(40)+48)+76), 0)
+        self.assertEqual(r.u(r.ptr(r.ptr(40)+80+48)+76), 0x317B)
+        import struct
+        struct.pack_into("<Q", data, r.ptr(r.ptr(r.ptr(24)+24)+40)-16, 0x1800006CFE)
+        with self.assertRaisesRegex(ValueError, "allocation count"):
+            rig.verify(r)
+
     def rig(self, limits=None):
         from blender_tools_vi.vehicle_rig import Chassis, Collider, Joint
 
@@ -46,6 +73,13 @@ class FreshFragmentTests(unittest.TestCase):
                 wr.identity(r, label)
                 chassis.verify(r)
                 self.assertEqual(u(256), 3)
+                sk = p(p(24) + 24)
+                first = p(sk + 40)
+                # The release path walks back from the end of the array
+                # using the 64-bit count preceding its first record.
+                self.assertEqual(u(first - 16, "Q"), len(chassis.joints))
+                self.assertEqual(u(first - 8, "Q"), 0)
+                self.assertGreaterEqual(first - 16, p(sk + 32) + 8 * u(sk + 24))
                 self.assertEqual((u(52, "H"), u(54, "H")), (2, 2))
                 self.assertEqual(u(p(16) + 76, "f"), 930)
                 self.assertEqual(u(p(32) + 112 + 8), joaat("custom_hub"))

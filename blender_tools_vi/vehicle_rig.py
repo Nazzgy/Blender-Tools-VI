@@ -317,7 +317,12 @@ class Chassis:
         index, capacity = name_index(self.keys)
         struct.pack_into("<IIII", v, sk + 16, 1, 0, capacity, len(self.keys))
         link(v, sk + 32, alloc(v, index))
-        records = alloc(v, 80 * n)
+        # Native teardown reads the array count 16 bytes before the first
+        # bone. Without this prefix it interprets a name-index bucket as a
+        # count and walks past the end when the fragment streams out.
+        storage = alloc(v, 16 + 80 * n)
+        struct.pack_into("<Q", v, storage, n)
+        records = storage + 16
         inv = alloc(v, 64 * n)
         local = alloc(v, 64 * n)
         parents = alloc(v, 2 * n)
@@ -384,6 +389,8 @@ class Chassis:
         struct.pack_into("<I", v, 256, n)
 
     def write(self, v):
+        from .rig_layouts import WHEELS
+
         r = Resource(v, len(v))
         o, arch = r.ptr(24), r.ptr(16)
         original = r.ptr(32) if r.u(32, "Q") else None
@@ -395,8 +402,8 @@ class Chassis:
         link(v, 32, structure)
         link(v, 40, children)
         struct.pack_into("<HH", v, 52, ng, n)
-        # A fresh rigid fragment has no validated breakage parameters. Keep
-        # those lanes zero unless an existing profile supplies class tuning.
+        # A fresh group needs explicit limits and force transmission. Zero
+        # health, zero thresholds and index 0 are not neutral defaults.
         cursor = 0
         for i, k in enumerate(groups):
             pos = structure + i * 112
@@ -418,6 +425,16 @@ class Chassis:
             )
             if original is not None:
                 v[pos + 34 : pos + 112] = v[original + 34 : original + 112]
+            else:
+                struct.pack_into("<3H", v, pos + 34, 65535, 65535, 65535)
+                # Strength, force transmission, disappearance, minimum force
+                # and damage health. No directional tuning is inherited.
+                struct.pack_into("<6e", v, pos + 40, 100, .25, .25, 0, 100, 1000)
+                struct.pack_into("<2e", v, pos + 56, 1, .5)
+                struct.pack_into("<5e", v, pos + 64, -1, -1, 0, -1, -1)
+                struct.pack_into("<11e", v, pos + 74, *([1] * 11))
+                struct.pack_into("<H4xe", v, pos + 96, 65535, 100)
+                struct.pack_into("<3e", v, pos + 106, 1, 1, 1)
             struct.pack_into("<H", v, pos + 104, i)
             cursor = stop
         comp = alloc(v, 176)
@@ -451,6 +468,10 @@ class Chassis:
             v[masks + i * 16 : masks + i * 16 + 16] = v[a + 56 : a + 72]
             struct.pack_into("<BBHfI", v, b + 16, c.kind, 1, i, radius, self.shape_keys[i])
             struct.pack_into("<3ff3fI", v, b + 32, *c.half, margin, *(-np.array(c.half)), 2)
+            if c.kind == 8 and c.bone in WHEELS:
+                # Contact field observed on pickup tyre discs. Shared by
+                # other shapes too, so it does not prescribe a friction value.
+                struct.pack_into("<I", v, b + 76, 0x317B)
             struct.pack_into("<4f", v, b + 96, *moments, volume)
             matrix(v, xforms + i * 64, c.world, (0, 0x40800000, 0xC0400000, joaat("chassis")))
             rot = c.world[:3, :3]
@@ -494,6 +515,14 @@ class Chassis:
         start = p(sk + 72)
         require(read_names(r.data[start : start + len(self.names)]) == self.ids, "Name lookup failed")
         index = p(sk + 32)
+        records = p(sk + 40)
+        require(
+            records - 16 >= index + 8 * u(sk + 24)
+            and records + 80 * len(bones) <= r.end
+            and u(records - 16, "Q") == len(bones)
+            and u(records - 8, "Q") == 0,
+            "Invalid bone array allocation count",
+        )
         actual = {
             (u(index + 8 * i), u(index + 8 * i + 4))
             for i in range(u(sk + 24))

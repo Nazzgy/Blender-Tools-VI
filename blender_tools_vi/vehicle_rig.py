@@ -44,6 +44,17 @@ def rotations(r, drawable):
     return result
 
 
+# Primitive bounds store a surface ID at +76. Per-triangle tables also
+# contain flags which have not been established for authored boxes.
+SURFACE_IDS = {
+    "DEFAULT": 0,
+    "BODY": 0x3056,
+    "SIDE_GLASS": 0x364F,
+    "WINDSCREEN": 0x5DCC,
+    "TYRE": 0x317B,
+}
+
+
 @dataclass
 class Collider:
     name: str
@@ -52,6 +63,17 @@ class Collider:
     world: np.ndarray
     half: tuple
     mass: float
+    surface: str = "AUTO"
+
+    @property
+    def surface_id(self):
+        from .rig_layouts import WHEELS
+
+        if self.surface == "AUTO":
+            # Retain the previous contact values when reopening older scenes.
+            return SURFACE_IDS["TYRE"] if self.kind == 8 and self.bone in WHEELS else 0
+        require(self.surface in SURFACE_IDS, f"{self.name}: unknown collision surface")
+        return SURFACE_IDS[self.surface]
 
 
 def tag(name):
@@ -285,6 +307,7 @@ class Chassis:
         self.names = name_tree(list(self.ids))
         for c in colliders:
             require(c.bone in self.ids, f"{c.name}: unknown collision bone {c.bone}")
+            require(c.surface == "AUTO" or c.surface in SURFACE_IDS, f"{c.name}: unknown collision surface")
             require(
                 c.kind in (3, 8) and np.isfinite(c.half).all() and min(c.half) > 0.00001,
                 f"{c.name}: expected a solid box or wheel disc",
@@ -401,8 +424,6 @@ class Chassis:
                 )
 
     def write(self, v):
-        from .rig_layouts import WHEELS
-
         r = Resource(v, len(v))
         o, arch = r.ptr(24), r.ptr(16)
         original = r.ptr(32) if r.u(32, "Q") else None
@@ -484,10 +505,7 @@ class Chassis:
             v[masks + i * 16 : masks + i * 16 + 16] = v[a + 56 : a + 72]
             struct.pack_into("<BBHfI", v, b + 16, c.kind, 1, i, radius, self.shape_keys[i])
             struct.pack_into("<3ff3fI", v, b + 32, *c.half, margin, *(-np.array(c.half)), 2)
-            if c.kind == 8 and c.bone in WHEELS:
-                # Contact field observed on pickup tyre discs. Shared by
-                # other shapes too, so it does not prescribe a friction value.
-                struct.pack_into("<I", v, b + 76, 0x317B)
+            struct.pack_into("<H", v, b + 76, c.surface_id)
             struct.pack_into("<4f", v, b + 96, *moments, volume)
             matrix(v, xforms + i * 64, c.world, (0, 0x40800000, 0xC0400000, joaat("chassis")))
             rot = c.world[:3, :3]
@@ -614,6 +632,7 @@ class Chassis:
             b = p(a + 48)
             group_index = u(a + 72, "H")
             require(group_index < len(self.groups), "Invalid collision group index")
+            require(u(b + 76, "H") == c.surface_id, f"Incorrect collision surface: {c.name}")
             group = groups + group_index * 112
             x = unpack_matrix(r, p(comp + 120) + i * 64)
             moments, volume, radius, margin = physical(c)

@@ -231,7 +231,8 @@ def _export_rest(settings, validate_only, src, dst):
         )
         report["bones"] = bones
         report["collision"] = [
-            dict(name=c.name, bone=c.bone, mass=c.mass, kind=c.kind) for c in chassis.shapes
+            dict(name=c.name, bone=c.bone, mass=c.mass, kind=c.kind, surface=c.surface, surface_id=c.surface_id)
+            for c in chassis.shapes
         ]
         report["wheel_clearance"] = audit(chassis)
         if settings.check_wheel_travel:

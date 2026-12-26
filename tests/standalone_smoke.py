@@ -48,6 +48,7 @@ def test():
         # transform must still agree with the rest mesh and rest skeleton.
         arm = cfg.armature
         proxy = next(o for o in cfg.bounds.objects if o.btvi_joint == "chassis")
+        proxy.btvi_collision_surface = "BODY"
         rest = proxy.matrix_world.copy()
         proxy.parent = arm
         proxy.parent_type = "BONE"
@@ -75,6 +76,11 @@ def test():
         assert arm.data.pose_position == "POSE" and proxy.matrix_world == posed
         blob = wr.read_resource((dst / "author_test.zft").read_bytes())
         index = next(i for i, shape in enumerate(report["collision"]) if shape["name"] == proxy.name)
+        assert report["collision"][index]["surface_id"] == 0x3056
+        for filename in report["files"]:
+            fragment = wr.read_resource((dst / filename).read_bytes())
+            bound = fragment.ptr(fragment.ptr(40) + 80 * index + 48)
+            assert fragment.u(bound + 76) == 0x3056
         transforms = blob.ptr(blob.ptr(blob.ptr(16) + 32) + 120)
         z = blob.u(transforms + index * 64 + 56, "f")
         assert abs(z - rest.translation.z - cfg.offset.z) < 1e-5, (z, rest.translation.z)

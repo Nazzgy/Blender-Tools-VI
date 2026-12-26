@@ -63,6 +63,7 @@ def capture(cfg):
                 m,
                 tuple(np.ptp(box, axis=0) * scale * 0.5),
                 ob.btvi_mass,
+                ob.btvi_collision_surface,
             )
         )
     return Chassis(joints, colliders)
@@ -325,6 +326,7 @@ def create_reference(context, cfg, reference, setup):
             c.mass,
         )
         proxy.rotation_mode = "QUATERNION"
+        proxy.btvi_collision_surface = c.surface
         proxy.rotation_quaternion = Matrix(c.world.tolist()).to_quaternion()
     finish_rig(context, cfg, ob, col)
 
@@ -786,6 +788,7 @@ class BTVI_PT_vehicle_rig(bpy.types.Panel):
             if obj.type == "MESH" and cfg.bounds and obj.name in cfg.bounds.all_objects:
                 layout.prop(obj, "btvi_shape")
                 layout.prop(obj, "btvi_mass")
+                layout.prop(obj, "btvi_collision_surface")
                 layout.label(text="Local bounding box · X is the axle")
         layout.label(text="Experimental · no suspension solver", icon="INFO")
 
@@ -801,10 +804,23 @@ def register():
         name="Shape", items=[("NONE", "None", ""), ("BOX", "Box", ""), ("DISC", "Disc", "")]
     )
     bpy.types.Object.btvi_mass = FloatProperty(name="Mass (kg)", default=10, min=0.001, max=100000)
+    bpy.types.Object.btvi_collision_surface = EnumProperty(
+        name="Collision surface",
+        description="Experimental physical contact ID for this primitive, independent of the visible material",
+        items=[
+            ("AUTO", "Automatic", "Tyre for wheel discs, default for other shapes"),
+            ("DEFAULT", "Default · 0000", "Leave this contact unassigned"),
+            ("BODY", "Body panel · 3056", "Surface observed on vehicle doors, hoods and exterior panels"),
+            ("SIDE_GLASS", "Side glass · 364F", "Surface observed on side windows. Does not create breakable glass"),
+            ("WINDSCREEN", "Windscreen · 5DCC", "Surface observed on windscreens. Does not create breakable glass"),
+            ("TYRE", "Tyre · 317B", "Surface observed on pickup wheel discs"),
+        ],
+        default="AUTO",
+    )
 
 
 def unregister():
-    for prop in ("btvi_joint", "btvi_shape", "btvi_mass"):
+    for prop in ("btvi_joint", "btvi_shape", "btvi_mass", "btvi_collision_surface"):
         delattr(bpy.types.Object, prop)
     for cls in reversed(classes):
         bpy.utils.unregister_class(cls)

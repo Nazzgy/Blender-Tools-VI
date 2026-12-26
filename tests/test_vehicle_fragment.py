@@ -10,6 +10,30 @@ except ImportError:
 
 @unittest.skipIf(np is None, "Use Blender's Python")
 class FreshFragmentTests(unittest.TestCase):
+    def test_primitive_surfaces_only_change_the_bound_material(self):
+        from dataclasses import replace
+        from blender_tools_vi.geometry import Resource
+        from blender_tools_vi.vehicle_fragment import create
+        from blender_tools_vi.vehicle_rig import Chassis
+
+        source = self.rig()
+        frame, disc = source.shapes
+        for suffix in (".zft", "_mid.zft", "_hi.zft"):
+            for preset, expected in (("BODY", 0x3056), ("SIDE_GLASS", 0x364F), ("WINDSCREEN", 0x5DCC)):
+                plain = create("pickup", suffix, source)
+                rig = Chassis(source.joints, [replace(frame, surface=preset), disc])
+                data = create("pickup", suffix, rig)
+                r = Resource(data, len(data))
+                at = r.ptr(r.ptr(40) + 48) + 76
+                self.assertEqual(r.u(at), expected)
+                self.assertEqual(plain[:at], data[:at])
+                self.assertEqual(plain[at + 2:], data[at + 2:])
+                data[at] ^= 1
+                with self.assertRaisesRegex(ValueError, "surface"):
+                    rig.verify(r)
+        with self.assertRaisesRegex(ValueError, "surface"):
+            Chassis(source.joints, [replace(frame, surface="INVALID")])
+
     def test_skeleton_counts_wheel_markers_and_rotational_limits(self):
         import struct
 

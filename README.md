@@ -289,6 +289,19 @@ Panel hinges, helper chains and collision proxies are hidden initially and stay 
    The authored layout is experimental. Keep its files separate from a known
    working profile until tested. Disable the option to retain template physics.
 
+#### Collision surfaces in development builds
+
+Select an authored collision object and use **Vehicle Rig & Collision → Collision surface**.
+**Automatic** keeps the previous values, 0x317B for wheel discs and zero for other
+shapes. Use **Body panel** for a metal exterior, **Side glass** for a side window
+or **Windscreen** for the front glass. Assign separate shapes where surfaces
+meet. A box has one contact ID even if the visible mesh uses several shaders.
+The export report lists each shape and its numeric ID.
+
+The presets use IDs observed on vehicle parts in build 1.0.2.1. Primitive
+contact IDs alone do not describe triangle flags, glass breakage or projectile
+penetration. Test impact effects on the intended game build.
+
 ### Template-free offline export
 
 Blender Tools VI can create a vehicle from scene data alone.

@@ -1,8 +1,9 @@
-"""Single-cage deformation bounds for authored boxes.
+"""Body deformation bounds for authored boxes.
 
 The scalar field is provisional. We sample the minimum signed box distance
 in metres, negative inside. The game interpretation and the use of rigid
-boxes for the main body have not been verified in game.
+boxes for the main body have not been verified in game. Passive panel cells
+reference no distance samples and carry one empty auxiliary record per region.
 """
 
 import math
@@ -118,7 +119,14 @@ def _header(samples):
     )
 
 
-def write(v, q, nodes, cells, chassis):
+def _field_ids(count, regions):
+    total = sum(row[4] for row in regions) if regions else count
+    fields = np.full(total, 65535, dtype="<u2")
+    fields[:count] = np.arange(count, dtype="<u2")
+    return fields
+
+
+def write(v, q, nodes, cells, chassis, regions=None):
     """Append mapped rigid bounds and one 4×4×4 scalar field per cell."""
     require(
         0 <= q <= len(v) - 0x138 and all(not any(v[q + k : q + k + 16]) for k in _FIELDS),
@@ -127,7 +135,8 @@ def write(v, q, nodes, cells, chassis):
     groups, boxes, lookup = _mapping(chassis)
     samples = _samples(nodes, cells, chassis)
     n = len(samples)
-    table(v, q + 0x50, np.arange(n, dtype="<u2").tobytes(), n)
+    fields = _field_ids(n, regions)
+    table(v, q + 0x50, fields.tobytes(), len(fields))
     table(v, q + 0x80, groups, len(groups) // 12)
     table(v, q + 0x90, boxes, len(boxes) // 48)
     # +A0/+B0 are trilinear vertex maps for triangle bounds, absent here.
@@ -140,10 +149,11 @@ def write(v, q, nodes, cells, chassis):
         v[at : at + 88] = _header(row)
         link(v, at + 88, data + 256 * i)
         struct.pack_into("<II", v, at + 96, 64, 64)
-    table(v, q + 0x128, 120, 1)
+    count = len(regions) if regions else 1
+    table(v, q + 0x128, 120 * count, count)
 
 
-def verify(r, q, nodes, cells, chassis):
+def verify(r, q, nodes, cells, chassis, regions=None):
     """Check all authored links, including samples, ranges and omitted maps."""
     require(0 <= q <= r.end - 0x138, "Truncated damage header")
     spans = []
@@ -165,13 +175,13 @@ def verify(r, q, nodes, cells, chassis):
 
     groups, boxes, lookup = _mapping(chassis)
     samples = _samples(nodes, cells, chassis)
-    ids = np.arange(len(samples), dtype="<u2").tobytes()
+    ids = _field_ids(len(samples), regions).tobytes()
     for off, stride, expected in (
         (0x50, 2, ids),
         (0x80, 12, groups),
         (0x90, 48, boxes),
         (0xC0, 2, lookup),
-        (0x128, 120, bytes(120)),
+        (0x128, 120, bytes(120 * (len(regions) if regions else 1))),
     ):
         pos = read(off, len(expected) // stride, stride)
         require(r.data[pos : pos + len(expected)] == expected, "Damage bound mapping mismatch")

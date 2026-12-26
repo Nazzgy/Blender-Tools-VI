@@ -56,6 +56,12 @@ class BTVI_Package(bpy.types.PropertyGroup):
         description="Build an experimental shared cage for the body across all four LODs",
         default=False,
     )
+    panel_deformation: BoolProperty(
+        name="Deform hinged hood and rear gate",
+        description="Build paired panel grids for bonnet and boot meshes on the body grid. "
+                    "Requires authored hinge limits. Experimental",
+        default=False,
+    )
     turn_right_wheels: BoolProperty(
         name="Turn right wheel meshes 180°",
         description="Export outward-facing right rims and tyres with the same local facing as the left wheels. "
@@ -424,6 +430,8 @@ class BTVI_PT_export(bpy.types.Panel):
             layout.prop(cfg, "armature")
             layout.prop(cfg, "bounds")
             layout.prop(cfg, "damage_grid")
+            if cfg.damage_grid:
+                layout.prop(cfg, "panel_deformation")
             layout.prop(cfg, "turn_right_wheels")
         else:
             layout.prop(cfg, "source")

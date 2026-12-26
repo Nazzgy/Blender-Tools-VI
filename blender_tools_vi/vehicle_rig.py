@@ -371,7 +371,11 @@ class Chassis:
             matrix(v, local + i * 64, m, (0, 0x40800000, 0xC0400000, h))
         # A Base deformation cage indexes both the old skeleton and individual
         # collider vertices. Rigid output cannot reuse those bindings.
-        for at in (o + 144, 56, 160, 240, 248):
+        # High and Mid carry the same layout key even without the Base map.
+        if struct.unpack_from("<I", v, o + 200)[0] == 1 and struct.unpack_from("<H", v, o + 256)[0] == 1:
+            struct.pack_into("<I", v, o + 200, 0)
+            struct.pack_into("<I", v, o + 256, 0)
+        for at in (o + 144, 56, 160, 232, 240, 248):
             struct.pack_into("<Q", v, at, 0)
         limited = [j for j in self.joints if j.limits is not None]
         if limited:
@@ -517,7 +521,7 @@ class Chassis:
     def verify(self, r, grid=None):
         p, u = r.ptr, r.u
         if grid is None:
-            require(not u(160, "Q"), "Stale deformation bindings on authored rigid fragment")
+            require(not u(160, "Q") and not u(232, "Q"), "Stale deformation bindings on authored rigid fragment")
         else:
             grid.verify(r, self)
         o = p(24)

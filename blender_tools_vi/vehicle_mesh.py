@@ -49,8 +49,8 @@ def _vertices(attr, faces, bone, grid=None):
         channel(28, packed.astype("<i2"), 38, 0x28)
     for k in (29, 30, 31):
         channel(k, packed.astype("<i2"), 38, 0x28)
-    if grid is not None and bone in grid.body:
-        channel(33, grid.bind(xyz), 16, 0x42)
+    if grid is not None and grid.deforms(bone):
+        channel(33, grid.bind(xyz, bone), 16, 0x42)
     else:
         channel(33, wr.rigid_deformation(xyz, bone), 16, 0x42)
     require(stride <= 255 and n <= 65535, "Vertex stream overflow")

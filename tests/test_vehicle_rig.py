@@ -22,6 +22,12 @@ class AuthoredChassis(unittest.TestCase):
         # A new fragment has no group to inherit. An existing Base may also
         # carry an incompatible table of per-vertex and per-bone bindings.
         wr.link(v, 160, 704)
+        wr.link(v, 232, 768)
+        struct.pack_into("<I", v, 768, 1001)
+        struct.pack_into("<I", v, 272 + 200, 1)
+        struct.pack_into("<I", v, 272 + 256, 0x12340001)
+        wr.link(v, 272 + 232, 980)
+        v[980:985] = b"skel\0"
         rig = vr.Chassis(
             [vr.Joint("chassis", -1, np.eye(4)), vr.Joint("bodyshell", 0, np.eye(4))],
             [vr.Collider("cab", "chassis", 3, np.eye(4), (0.75, 1, 0.1), 35)],
@@ -29,6 +35,10 @@ class AuthoredChassis(unittest.TestCase):
         rig.write(v)
         r = Resource(v, len(v))
         self.assertEqual(r.u(160, "Q"), 0)
+        self.assertEqual(r.u(232, "Q"), 0)
+        self.assertEqual(r.u(272 + 200), 0)
+        self.assertEqual(r.u(272 + 256), 0)
+        self.assertEqual(r.ptr(272 + 232), 980)
         self.assertEqual(r.u(r.ptr(32) + 8), wr.profiles.joaat("chassis"))
         wr.link(v, 160, 704)
         with self.assertRaisesRegex(ValueError, "deformation"):

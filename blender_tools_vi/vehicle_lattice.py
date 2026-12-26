@@ -14,6 +14,9 @@ import numpy as np
 from .vehicle_writer import require, table
 
 ROOT = 360
+# Value shared by all measured three-dimensional pickup roots in 1.0.2.1.
+# Auxiliary sheet solvers also use other values and are not written here.
+ROOT_LAYOUT = 0x59
 # Cell fields following rest volume. These are adjustable solver parameters,
 # independent of the model geometry, in their on-disk order.
 RESTRAINT = (15135417.0, 0.00765625, 1.0, 0.01, 2.0, 10000.0)
@@ -103,9 +106,13 @@ def write(v, q, nodes, cells, mass):
     table(v, b + 80, boxes.tobytes(), len(boxes))
     if count:
         table(v, b + 128, hinges.tobytes(), count)
+    # Presence is stored separately from the pointer and count. A nonempty
+    # array with this byte cleared is inconsistent with the native layout.
+    v[b + 251] = int(bool(count))
     struct.pack_into("<3f", v, b + 196, 1.0e-6, 1.0e6, 1.0)
     struct.pack_into("<f", v, b + 280, mass)
     v[b + 352 : b + 357] = b"\xff" * 5  # No parent or attachment indices.
+    struct.pack_into("<H", v, b + 358, ROOT_LAYOUT)
 
 
 def verify(r, q, nodes, cells, mass):
@@ -129,6 +136,8 @@ def verify(r, q, nodes, cells, mass):
         return pos
 
     b = read(q + 240, 1, ROOT)
+    require(r.u(b + 251, "B") == int(bool(count)), "Incorrect lattice hinge flag")
+    require(r.u(b + 358, "H") == ROOT_LAYOUT, "Invalid lattice root layout")
     # This writer never emits auxiliary soft bodies or attachment arrays.
     for lo, hi in ((16, 80), (96, 128), (144, 192), (288, 352)):
         require(not any(r.data[b + lo : b + hi]), "Unexpected auxiliary lattice array")

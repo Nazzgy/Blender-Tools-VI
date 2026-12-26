@@ -600,6 +600,8 @@ def draw_lists(src, v, phy, levels, chassis=None):
 
 
 def verify(r, specs, images, levels, checks, grid=None, stats=None):
+    if grid is not None:
+        grid.render_map.verify(r, bool(r.u(160, "Q")))
     verify_blocks(r, len(levels))
     o = r.ptr(24)
     size = len(r.skeleton(o))
@@ -648,9 +650,9 @@ def verify(r, specs, images, levels, checks, grid=None, stats=None):
             "LOD, index or rigid bone mismatch",
         )
         records = deformation_records(r, g)
-        bound = grid is not None and bone in grid.body
+        bound = grid is not None and grid.deforms(bone)
         if bound:
-            error = grid.check(records, v)
+            error = grid.check(records, v, bone)
         else:
             check_deformation(records, v, bone)
         if stats is not None:
@@ -723,6 +725,10 @@ def build_fresh(stem, suffix, specs, images, levels, chassis, grid=None):
     v = vehicle_fragment.create(stem, suffix, chassis)
     if grid is not None and suffix == ".zft":
         grid.write(v, chassis)
+    elif grid is not None:
+        grid.render_map.write(v, False)
+    if grid is not None:
+        grid.render_map.verify(Resource(v, len(v)), suffix == ".zft")
     phy = bytearray()
     vehicle_surfaces.write(v, phy, specs, images)
     checks = vehicle_mesh.draw_lists(v, phy, levels, chassis, grid)

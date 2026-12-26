@@ -35,6 +35,8 @@ class SolverRoot(unittest.TestCase):
     def test_root(self):
         r, b = self.r, self.base
         self.lattice.verify(r, *self.args)
+        self.assertEqual(self.v[b + 251], 1)
+        self.assertEqual(r.u(b + 358, "H"), 0x59)
         for field, count in [(272, 1), (b, 18), (b + 80, 4), (b + 128, 4)]:
             self.assertEqual(struct.unpack_from("<HH", self.v, field + 8), (count, count))
         self.assertEqual(r.u(b + 280, "f"), 180)
@@ -61,6 +63,8 @@ class SolverRoot(unittest.TestCase):
             b + 280,
             b + 90,
             b + 136,
+            b + 251,
+            b + 358,
             b + 304,
             r.ptr(b),
             r.ptr(b) + 12,
@@ -104,6 +108,11 @@ class SolverRoot(unittest.TestCase):
         self.lattice.verify(r, *args)
         b = r.ptr(272)
         self.assertEqual(r.u(b + 136, "H"), 27)
+        self.assertEqual(r.u(b + 251, "B"), 1)
+        v[b + 251] = 0
+        with self.assertRaisesRegex(ValueError, "hinge flag"):
+            self.lattice.verify(r, *args)
+        v[b + 251] = 1
         self.assertAlmostEqual(
             sum(r.u(r.ptr(b + 80) + 44 * i + 16, "f") for i in range(36)),
             5.95 * 2.2 * 1.6,
@@ -135,3 +144,7 @@ class SolverRoot(unittest.TestCase):
         self.lattice.verify(r, self.q, nodes, cells, 10)
         b = r.ptr(272)
         self.assertEqual(v[b + 128 : b + 144], bytes(16))
+        self.assertEqual(v[b + 251], 0)
+        v[b + 251] = 1
+        with self.assertRaisesRegex(ValueError, "hinge flag"):
+            self.lattice.verify(r, self.q, nodes, cells, 10)

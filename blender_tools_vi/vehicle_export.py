@@ -137,16 +137,24 @@ def scene_grid(settings, chassis, collections):
     from .vehicle_damage import Grid
 
     boxes = []
+    panels = defaultdict(list)
     for collection in collections:
         for obj in collection:
-            if chassis.joints[bone_id(obj, chassis.ids)].name not in Grid.body_names:
+            owner = chassis.joints[bone_id(obj, chassis.ids)].name
+            panel = owner.removesuffix("_mesh") if settings.panel_deformation else None
+            if owner not in Grid.body_names and panel not in ("bonnet", "boot"):
                 continue
             matrix = np.asarray(obj.matrix_world)
             xyz = fetch(obj.data.vertices, "co", 3) @ matrix[:3, :3].T + matrix[:3, 3]
             require(len(xyz), f"Empty body mesh {obj.name}")
-            boxes.append(np.stack([xyz.min(0), xyz.max(0)]))
+            bounds = np.stack([xyz.min(0), xyz.max(0)]) + np.asarray(settings.offset)
+            if owner in Grid.body_names:
+                boxes.append(bounds)
+            else:
+                panels[panel].append(bounds)
     require(boxes, "Assign a body mesh to bodyshell or chassis for deformation")
-    return Grid(chassis, writer.union(boxes) + np.asarray(settings.offset))
+    require(panels or not settings.panel_deformation, "Assign a bonnet or boot mesh for panel deformation")
+    return Grid(chassis, writer.union(boxes), {k: writer.union(v) for k, v in panels.items()})
 
 
 def run(settings, validate_only=False):
@@ -246,8 +254,16 @@ def _export_rest(settings, validate_only, src, dst):
         if settings.damage_grid:
             grid = scene_grid(settings, chassis, collections)
             report["damage_grid"] = grid.describe(chassis)
+            if grid.panels:
+                report["notes"].append(
+                    "The Base cage drives body vertices and paired hinge grids for "
+                    + ", ".join(panel.name for panel in grid.panels) + ". Wheels remain rigid."
+                )
+            else:
+                report["notes"].append(
+                    "The single Base cage drives body vertices only. Movable panels and wheels remain rigid."
+                )
             report["notes"].append(
-                "The single Base cage drives body vertices only. Movable panels and wheels remain rigid. "
                 "Impact response, distance samples and solver tuning are experimental."
             )
     require(len(set(sum(collections, []))) == sum(map(len, collections)), "LOD collections overlap")

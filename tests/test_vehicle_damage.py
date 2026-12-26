@@ -63,6 +63,19 @@ class DamageTests(unittest.TestCase):
         p = r.ptr
         q = p(160)
         self.ch.verify(r, self.grid)
+        self.assertNotEqual(r.u(232, "Q"), 0)
+        render = p(232)
+        self.assertEqual(r.u(render), 1001)
+        self.assertEqual(r.u(render + 4, "H"), r.u(q + 20, "H"))
+        self.assertEqual(r.u(render + 6, "H"), r.u(p(24) + 258, "H"))
+        self.assertEqual(r.u(render + 24, "H"), 2 + len(self.grid.nodes) + len(self.grid.cells))
+        self.assertEqual(r.u(render + 40, "H"), 4)
+        self.assertEqual(r.u(render + 56, "H"), 1)
+        joints = r.array(p(render + 32), "<u2", 16).reshape(4, 4)
+        np.testing.assert_array_equal(joints, [
+            [0, 0, 0, 65535], [0, 0, 65535, 0],
+            [65535, 65535, 65535, 0], [65535, 65535, 65535, 0],
+        ])
         self.assertEqual(r.u(q + 4), 4)
         self.assertEqual(r.u(p(q + 32) + 2 * 48, "H"), 513)
         gate = p(q + 32) + 3 * 48
@@ -72,6 +85,12 @@ class DamageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "deformation"):
             self.ch.verify(r)
         for at in (
+            render + 4,
+            render + 24,
+            p(render + 16) + 32,
+            p(render + 32) + 24,
+            p(render + 48) + 4,
+            p(24) + 258,
             q + 4,
             p(q + 32) + 48 + 10,
             p(q + 64),
@@ -148,6 +167,10 @@ class DamageTests(unittest.TestCase):
                 (Path(temp) / ("custom" + suffix)).write_bytes(blob)
                 self.ch.verify(r, self.grid if suffix == ".zft" else None)
                 self.assertEqual(wr.verify(r, specs, pool.encoded, groups, checks, self.grid), 2 * len(lods))
+                bad_link = wr.read_resource(bytearray(blob))
+                bad_link.data[bad_link.ptr(24) + 258] ^= 1
+                with self.assertRaisesRegex(ValueError, "deformation link"):
+                    wr.verify(bad_link, specs, pool.encoded, groups, checks, self.grid)
                 model = r.ptr(r.ptr(r.ptr(r.ptr(24) + 80)))
                 body, gate = r.pointers(model + 8, 2)
                 self.assertTrue(np.all(wr.deformation_records(r, body)[:, 0] < len(self.grid.cells)))
@@ -157,6 +180,37 @@ class DamageTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "deformation"):
                     wr.verify(corrupt, specs, pool.encoded, groups, checks, self.grid)
             result = inspect(Path(temp), "custom")
+            self.assertEqual(result["render_map_rows"], 2 + len(self.grid.nodes) + len(self.grid.cells))
+            self.assertEqual(result["hinges"], 27)
+            self.assertEqual(len(result["compression_stages"]), 4)
+            self.assertTrue(all(0 < s["min_scale"] < 1 for s in result["compression_stages"]))
+            base_path = Path(temp) / "custom.zft"
+            original = base_path.read_bytes()
+            base = wr.read_resource(original)
+            q = base.ptr(160)
+            solver = base.ptr(q + 240)
+            last_stage = base.ptr(base.ptr(q + 256) + 120)
+            # A present grid with four identical poses would look static.
+            static = bytearray(original)
+            for level in range(4):
+                dst = 16 + base.ptr(base.ptr(q + 256) + 72 + 16 * level)
+                for i, node in enumerate(self.grid.nodes):
+                    static[dst + i * 16 : dst + i * 16 + 12] = node.tobytes()
+            base_path.write_bytes(static)
+            with self.assertRaisesRegex(ValueError, "compression"):
+                inspect(Path(temp), "custom")
+            base_path.write_bytes(original)
+            for offset, length, message in (
+                (solver + 251, 1, "hinge flag"),
+                (last_stage, 16, "compression"),
+            ):
+                with self.subTest(offset=offset):
+                    broken = bytearray(original)
+                    broken[16 + offset : 16 + offset + length] = bytes(length)
+                    base_path.write_bytes(broken)
+                    with self.assertRaisesRegex(ValueError, message):
+                        inspect(Path(temp), "custom")
+            base_path.write_bytes(original)
             self.assertEqual(set(result["levels"]), {"High", "Mid", "Low", "Base"})
             for level in result["levels"].values():
                 self.assertEqual(level["cell_vertices"], 3)

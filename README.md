@@ -347,12 +347,22 @@ records in every LOD reference it, while moving panels and wheels keep their
 direct joint bindings. The first moving joint in a chain also needs a valid cell at its pivot.
 The exporter creates this anchor and checks it on readback. Export the entire set together after each edit.
 
+**Development builds after 0.14.0** also offer **Deform hinged hood and rear gate**
+when the body grid is enabled. Use a `bonnet` or `boot` pivot directly under
+`chassis`, with local rotation limits. Keep the collision shape on the pivot.
+Assign the render meshes to the pivot or a direct child named `bonnet_mesh`
+or `boot_mesh`. Include the same parts in all four levels. The exporter fits
+a pair of passive grids to each panel and connects them to the shared body.
+This option is experimental and off by default. Verify the closed pose,
+opening clearance and impact behaviour separately.
+
 To check a folder with Python and NumPy, run
 `python tools/check_vehicle_deformation.py <folder> <vehicle_id>`.
-The tool reads the serialized Base grid and reconstructs the body vertices
-of each tier. It also moves the front nodes by 50 mm in memory to measure
-how far the body, engine and tank markers follow them. This tests geometric
-interpolation only.
+The development tool reads the serialized Base grid, checks the render map
+and reconstructs body and panel vertices at each level. It also moves the
+front nodes by 50 mm in memory to measure how far the body, panels, engine
+and tank markers follow them. The displacement is a geometry probe.
+It does not predict the result of an in-game collision.
 
 **Use a separate test profile.** On build 1.0.2.1, two instances of an
 independently registered pickup spawned together. The driver transferred

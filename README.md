@@ -311,6 +311,8 @@ penetration. Test impact effects on the intended game build.
 
 #### Experimental vehicle windows
 
+[Shatter maps · English](docs/shatter-maps.md) · [Shatter mapy · Česky](docs/shatter-maps-cs.md)
+
 In a development build, enable **Generate window shatter maps** under
 **Build without a template**. Give each pane a separate bone and collision
 box. Use `windscreen` and `windscreen_r` under the chassis, and a `window_*`
@@ -321,9 +323,11 @@ merged into the chassis or doors.
 
 The exporter projects each pane onto its own plane and packs the silhouette
 into an HWGV table. Each window links a collision child to the corresponding
-glass geometry. The approximation of curved glass, the border falloff and
-the response to a hit need in-game verification. Persistent marks on metal
-are separate from these maps.
+glass geometry. The Raptor v15 test used **Triangulate collision box** on
+all six panes and **Use shared damage textures** on the window material.
+All four side windows and the rear window broke in game. The windshield
+showed bullet holes and then disappeared. Door panels still lacked persistent
+bullet marks. Those marks are separate from window shatter maps.
 
 ### Template-free offline export
 

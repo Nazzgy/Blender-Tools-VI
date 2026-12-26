@@ -114,7 +114,12 @@ def collect(settings, levels, bones, validate_only=False, wheel_frames=None, win
                 if bone in window_bones and plan.preset == "GLASS":
                     glass[bone].add(indices[mat])
                 if not validate_only:
-                    batch[indices[mat], bone].append(streams(plan, obj, loops, ids, pts, normals))
+                    triangles = streams(plan, obj, loops, ids, pts, normals)
+                    if bone in window_bones and plan.preset == "GLASS" and mat.btvi_surface.shared_damage:
+                        from .vehicle_window_colors import apply
+
+                        apply(triangles, window_bones[bone])
+                    batch[indices[mat], bone].append(triangles)
                 count += len(loops)
         require(count > 0, f"Empty level {level}")
         for owner in window_bones:
@@ -243,7 +248,7 @@ def _export_rest(settings, validate_only, src, dst):
         )
         report["bones"] = bones
         report["collision"] = [
-            dict(name=c.name, bone=c.bone, mass=c.mass, kind=c.kind, surface=c.surface, surface_id=c.surface_id)
+            dict(name=c.name, bone=c.bone, mass=c.mass, kind=c.bound_kind, surface=c.surface, surface_id=c.surface_id)
             for c in chassis.shapes
         ]
         report["wheel_clearance"] = audit(chassis)
@@ -299,12 +304,18 @@ def _export_rest(settings, validate_only, src, dst):
             )
             report["levels"].update(counts)
             report["materials"][f] = []
+            damage_shaders = set()
             available = (
                 None if src is None else {**writer.shader_sources(high), **writer.shader_sources(r)}
             )
             for i, plan in enumerate(plans):
                 _, effect, bucket = sp.PRESETS[plan.preset]
                 key = (sp.joaat(effect), bucket)
+                if plan.mat.btvi_surface.shared_damage:
+                    require(src is None and plan.preset in {"BODY", "GLASS"},
+                            f"{plan.mat.name}: shared damage textures require template-free Body or Window glass")
+                    damage_shaders.add(i)
+                    report.setdefault("shared_damage", {}).setdefault(f, []).append(i)
                 require(
                     available is None
                     or key in available
@@ -344,17 +355,22 @@ def _export_rest(settings, validate_only, src, dst):
                 for k, (a, b, c, d, raw) in pool.encoded.items()
             }
             if src is None:
-                blob, checks = writer.build_fresh(stem, suffix, specs, pool.encoded, groups, chassis, grid)
+                blob, checks = writer.build_fresh(stem, suffix, specs, pool.encoded, groups, chassis, grid,
+                                                  damage_shaders=damage_shaders)
             else:
                 blob, checks = writer.build(template, high, specs, pool.encoded, groups, labels, chassis)
             (stage / f).write_bytes(blob)
             del blob
             result = writer.read_resource((stage / f).read_bytes())
             writer.identity(result, label)
+            if damage_shaders:
+                from .vehicle_surfaces import verify_damage
+
+                verify_damage(result, damage_shaders)
             if chassis:
                 chassis.verify(result, grid if suffix == ".zft" else None)
                 if chassis.window_maps:
-                    report.setdefault("windows", {})[f] = vehicle_windows.verify(result, chassis)
+                    report.setdefault("windows", {})[f] = vehicle_windows.verify(result, chassis, damage_shaders)
             stats = {} if grid is not None else None
             total = writer.verify(result, specs, pool.encoded, groups, checks, grid, stats)
             if stats is not None:

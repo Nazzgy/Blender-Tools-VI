@@ -10,7 +10,7 @@ import struct
 
 from . import archive, shader_plan, textures, vehicle_writer as wr
 from .profiles import joaat
-from .vehicle_effects import DECLARATIONS, NULL_SAMPLERS
+from .vehicle_effects import DECLARATIONS, NULL_SAMPLERS, SHARED_DAMAGE
 from .vehicle_writer import require
 
 
@@ -80,11 +80,17 @@ def _validate(specs, images):
         require(len(payload) == size, f"Wrong texture payload size for {name}")
 
 
-def _texture_handle(v, name):
+def _texture_handle(v, name, shared=None):
     # External references carry texture type metadata but no image payload.
     # The loader relocates the tagged name chain in place. Sharing it with
     # a dictionary entry or another slot would relocate an address twice.
-    h32, h64 = (joaat(name), archive.name64(name)) if name is not None else (0x5C74C225, 0x5D7A3A87CC19967D)
+    if shared is not None:
+        require(name is None, "Shared damage slot overlaps an authored texture")
+        h32, h64 = shared
+    elif name is not None:
+        h32, h64 = joaat(name), archive.name64(name)
+    else:
+        h32, h64 = 0x5C74C225, 0x5D7A3A87CC19967D
     key = wr.alloc(v, 32)
     struct.pack_into("<4Q", v, key, 6, h32, wr.V + key + 5, h64)
     handle = wr.alloc(v, 80)
@@ -94,7 +100,7 @@ def _texture_handle(v, name):
     return handle
 
 
-def _shader(v, spec):
+def _shader(v, spec, damage=False):
     effect, bucket, maps, values = spec
     slots, fields = DECLARATIONS[effect]
     n = len(slots)
@@ -126,23 +132,44 @@ def _shader(v, spec):
         v[shader + 24] = 2
     wr.link(v, shader + 32, wr.alloc(v, params))
     struct.pack_into("<BHI", v, shader + 57, bucket, size, 0xFF00 | (1 << bucket))
+    shared = SHARED_DAMAGE[effect] if damage else {}
     for i, key in enumerate(slots):
         if key not in NULL_SAMPLERS:
-            handle = _texture_handle(v, maps.get(key))
+            handle = _texture_handle(v, maps.get(key), shared.get(key))
             wr.link(v, data + texture_offset + i * 8, handle)
     return shader
 
 
-def write(v, phy, specs, images):
+def write(v, phy, specs, images, *, damage_shaders=()):
     """Populate an empty drawable shader group and append its encoded images."""
     r = wr.Resource(v, len(v))
     group = r.ptr(r.ptr(24) + 16)
     require(group + 32 <= len(v) and not any(v[group + 8 : group + 32]), "Expected a new shader group")
     _validate(specs, images)
+    require(all(0 <= i < len(specs) and specs[i][0] in SHARED_DAMAGE for i in damage_shaders),
+            "Unsupported shared damage shader")
     wr.dictionary(v, phy, group, images)
-    records = [_shader(v, spec) for spec in specs]
+    records = [_shader(v, spec, i in damage_shaders) for i, spec in enumerate(specs)]
     wr.table(v, group + 16, wr.pointers(records), len(records))
     verify_ownership(wr.Resource(v, len(v)))
+
+
+def verify_damage(r, selected):
+    """Resolve each selected material through its serialized parameter list."""
+    shaders = wr.shader_addresses(r)
+    for i in selected:
+        require(0 <= i < len(shaders), "Missing damage material")
+        shader = shaders[i]
+        bindings = SHARED_DAMAGE.get(r.u(shader))
+        require(bindings, "Unsupported damage material")
+        fields, n = wr.params(r, shader)
+        slots = dict(fields[:n])
+        for key, ids in bindings.items():
+            require(key in slots and slots[key] % 4 == 0 and slots[key] // 4 < n,
+                    "Missing damage sampler")
+            ref = wr.reference(r, shader, slots[key] // 4)
+            require(ref and (r.u(ref[1] - 8), r.u(ref[1] + 8, "Q")) == ids,
+                    f"Wrong shared damage binding for {key:08x}")
 
 
 def verify_ownership(r):

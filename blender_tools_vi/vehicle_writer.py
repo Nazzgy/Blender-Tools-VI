@@ -710,7 +710,7 @@ def rename(v, r, old, new):
         v[pos : pos + len(old) + len(end)] = bytes(len(old) + len(end))
 
 
-def build_fresh(stem, suffix, specs, images, levels, chassis, grid=None):
+def build_fresh(stem, suffix, specs, images, levels, chassis, grid=None, *, damage_shaders=()):
     """Experimental authored vehicle. No reference vehicle, game files or fallback."""
     from . import vehicle_fragment, vehicle_mesh, vehicle_surfaces
 
@@ -730,7 +730,7 @@ def build_fresh(stem, suffix, specs, images, levels, chassis, grid=None):
     if grid is not None:
         grid.render_map.verify(Resource(v, len(v)), suffix == ".zft")
     phy = bytearray()
-    vehicle_surfaces.write(v, phy, specs, images)
+    vehicle_surfaces.write(v, phy, specs, images, damage_shaders=damage_shaders)
     checks = vehicle_mesh.draw_lists(v, phy, levels, chassis, grid)
     vehicle_fragment.draw_masks(v, levels)
     if chassis.window_maps:

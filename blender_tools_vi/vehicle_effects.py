@@ -11,6 +11,29 @@ from .profiles import joaat
 # These sampler IDs consistently had null pointers instead of texture handles.
 NULL_SAMPLERS = frozenset((0x0CD27763, 0x7C0055B9, 0x2C8D7182, 0x4B767496))
 
+# Optional external sampler bindings for 1.0.2.1. These are pairs of name
+# IDs resolved by the game's common texture stores. No image data is embedded.
+_SCRATCH = (0xD252767D, 0xA30A0BF9B5171DAE)
+_WEAR = (0xCE1D9C0E, 0xC526CA4DFEACE569)
+_REFRACTION = (0x89AE2DD8, 0xAD54F974B44DD962)
+SHARED_DAMAGE = {
+    joaat("standard_vehicle_glass"): {
+        0x1AB4AB97: (0xCA7C3BB4, 0x9516591515734BBE),
+        0x49B14848: (0x81AAD67F, 0x47F09698E6584251),
+        0x1EC9B02B: (0x56A14C7C, 0x2A56E284D28087E1),
+        0xEB05325E: _REFRACTION,
+        0x150EE289: _REFRACTION,
+        0xF151C063: (0xCF6D414B, 0x59E37243CF3994BC),
+        0x84D22F74: _SCRATCH,
+        0x815BAD47: _WEAR,
+    },
+    joaat("standard_vehicle_2lyr"): {
+        0xF151C063: (0xC9B84A7A, 0x8C2357FDD6632EFA),
+        0x84D22F74: _SCRATCH,
+        0xFB03AE36: _WEAR,
+    },
+}
+
 STANDARD_MAPS = (
     0xC8E8C282, 0x739E3D0D, 0x0CD27763, 0xC6F46E79, 0x1E77BF4C, 0x7485DAFB, 0xCC155F4B,
 )

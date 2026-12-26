@@ -33,6 +33,12 @@ INPUTS = [
 
 class BTVI_Surface(bpy.types.PropertyGroup):
     preset: EnumProperty(name="Shader", items=AUTO, default="AUTO")
+    shared_damage: BoolProperty(
+        name="Use shared damage textures",
+        description="Experimental 1.0.2.1 references for two-layer body paint or window glass. "
+                    "Window maps also encode the pane and face side for standard pickup windows",
+        default=False,
+    )
     part_id: IntProperty(
         name="Surface ID",
         min=0,
@@ -388,6 +394,8 @@ def draw_material(layout, context):
     if layered:
         layout.prop(opts, "part_id")
         layout.prop(opts, "layer_uv")
+    if preset in {"BODY", "GLASS"} or opts.shared_damage:
+        layout.prop(opts, "shared_damage")
     layout.prop(opts, "override_fresnel")
     if opts.override_fresnel:
         layout.prop(opts, "fresnel")

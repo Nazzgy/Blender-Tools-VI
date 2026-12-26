@@ -10,6 +10,39 @@ except ImportError:
 
 @unittest.skipIf(np is None, "Use Blender Python")
 class SurfaceTests(unittest.TestCase):
+    def test_selective_shared_damage_handles(self):
+        from blender_tools_vi import shader_plan as sp, vehicle_surfaces as surfaces, vehicle_writer as wr
+
+        pool = sp.ImagePool("example", 256)
+        glass, paint, standard = [
+            sp.MaterialPlan(None, role, (), {}, {slot: ("color", (.2, .3, .4))}, {}, None).compile(pool)
+            for role, slot in (("GLASS", "diffusetex"), ("BODY", "lyr0diffusetex"), ("STANDARD", "diffusetex"))
+        ]
+        v, phy = self.pages()
+        surfaces.write(v, phy, [glass, paint, glass], pool.encoded, damage_shaders={0, 1})
+        r = wr.read_resource(wr.finish_vehicle(v, phy, 0x1F62))
+        surfaces.verify_ownership(r)
+        surfaces.verify_damage(r, {0, 1})
+        self.assertEqual(r.u(r.ptr(r.ptr(r.ptr(24) + 16) + 8) + 56, "H"), 1)
+        a, b, control = wr.shader_addresses(r)
+
+        def ref(s, key):
+            slot = dict(wr.params(r, s)[0])[key] // 4
+            return wr.reference(r, s, slot)[1]
+
+        self.assertEqual(r.u(ref(a, 0x1AB4AB97) + 8, "Q"), 0x9516591515734BBE)
+        self.assertEqual(r.u(ref(b, 0x84D22F74) + 8, "Q"), 0xA30A0BF9B5171DAE)
+        self.assertEqual(r.u(ref(control, 0x1AB4AB97) + 8, "Q"), 0x5D7A3A87CC19967D)
+        self.assertEqual(r.u(ref(a, 0xC8E8C282) + 8, "Q"), r.u(ref(control, 0xC8E8C282) + 8, "Q"))
+        for offset in (-8, 8):
+            data = bytearray(r.data)
+            data[ref(a, 0x1AB4AB97) + offset] ^= 1
+            with self.assertRaisesRegex(ValueError, "damage"):
+                surfaces.verify_damage(wr.Resource(data, r.end), {0, 1})
+        for indices in ({0}, {-1}, {1}):
+            with self.assertRaisesRegex(ValueError, "damage"):
+                surfaces.write(*self.pages(), [standard], pool.encoded, damage_shaders=indices)
+
     def test_sampler_objects_are_private_even_with_duplicate_texture_names(self):
         from blender_tools_vi import shader_plan as sp, vehicle_surfaces, vehicle_writer as wr
 

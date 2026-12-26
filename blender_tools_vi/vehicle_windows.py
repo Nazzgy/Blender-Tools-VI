@@ -3,6 +3,7 @@
 import math
 import struct
 import numpy as np
+from . import vehicle_box_mesh
 
 from . import vehicle_shatter as maps
 from .profiles import joaat
@@ -137,7 +138,7 @@ def write(v, chassis, specs, levels, checks):
     link(v, 240, alloc(v, block))
 
 
-def verify(r, chassis):
+def verify(r, chassis, damage_shaders=()):
     """Check links in the serialized resource, including actual vertex owners."""
     p, u = r.ptr, r.u
     windows = panes(chassis)
@@ -176,13 +177,20 @@ def verify(r, chassis):
         part = p(40) + 80 * child
         group = p(32) + 112 * u(part + 72, "H")
         bone = chassis.ids[shape.bone]
+        bound = p(part + 48)
+        contact = vehicle_box_mesh.material(r, bound) if shape.triangle_box else u(bound + 76)
         require(
-            u(group + 16, "H") == bone and u(p(part + 48) + 76) == (0x84000000 | shape.surface_id),
+            u(group + 16, "H") == bone and u(bound + 16, "B") == shape.bound_kind
+            and contact == (0x84000000 | shape.surface_id),
             "Incorrect glass collider binding",
         )
         slot = u(p(model + 32) + 2 * index, "H")
         require(slot < len(shaders) and u(shaders[slot]) == GLASS, "Wrong glass shader")
-        points, _, streams = r.mesh(geometries[index])
+        points, faces, streams = r.mesh(geometries[index])
+        if slot in damage_shaders:
+            from . import vehicle_window_colors
+
+            vehicle_window_colors.verify(points, faces, streams, shape.bone)
         require(np.all(streams[20][:, 0] == bone), "Wrong glass vertex owner")
         matrix = r.array(b, "f", 16).reshape(4, 4)
         xyz = points @ matrix[:3, :3] + matrix[3, :3]

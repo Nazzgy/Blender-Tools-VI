@@ -64,6 +64,7 @@ def capture(cfg):
                 tuple(np.ptp(box, axis=0) * scale * 0.5),
                 ob.btvi_mass,
                 ob.btvi_collision_surface,
+                ob.btvi_shape == "BOX" and ob.btvi_triangle_box,
             )
         )
     return Chassis(joints, colliders, window_maps=cfg.template_free and cfg.window_maps)
@@ -789,6 +790,11 @@ class BTVI_PT_vehicle_rig(bpy.types.Panel):
                 layout.prop(obj, "btvi_shape")
                 layout.prop(obj, "btvi_mass")
                 layout.prop(obj, "btvi_collision_surface")
+                if obj.btvi_shape == "BOX" and (
+                    obj.btvi_triangle_box or obj.btvi_joint.startswith(("door_", "window_"))
+                    or obj.btvi_joint in {"windscreen", "windscreen_r"}
+                ):
+                    layout.prop(obj, "btvi_triangle_box")
                 layout.label(text="Local bounding box · X is the axle")
         layout.label(text="Experimental · no suspension solver", icon="INFO")
 
@@ -804,6 +810,12 @@ def register():
         name="Shape", items=[("NONE", "None", ""), ("BOX", "Box", ""), ("DISC", "Disc", "")]
     )
     bpy.types.Object.btvi_mass = FloatProperty(name="Mass (kg)", default=10, min=0.001, max=100000)
+    bpy.types.Object.btvi_triangle_box = BoolProperty(
+        name="Triangulate collision box",
+        description="Experimental rigid 12-triangle collision for a door or pane with an explicit surface. "
+                    "The proxy does not bend with the body cage",
+        default=False,
+    )
     bpy.types.Object.btvi_collision_surface = EnumProperty(
         name="Collision surface",
         description="Experimental physical contact ID for this primitive, independent of the visible material",
@@ -820,7 +832,7 @@ def register():
 
 
 def unregister():
-    for prop in ("btvi_joint", "btvi_shape", "btvi_mass", "btvi_collision_surface"):
+    for prop in ("btvi_joint", "btvi_shape", "btvi_mass", "btvi_collision_surface", "btvi_triangle_box"):
         delattr(bpy.types.Object, prop)
     for cls in reversed(classes):
         bpy.utils.unregister_class(cls)

@@ -11,6 +11,7 @@ import re
 import struct
 import numpy as np
 
+from . import vehicle_box_mesh
 from .geometry import Resource
 from .profiles import joaat
 from .vehicle_writer import alloc, link, pointers, require, union
@@ -44,8 +45,7 @@ def rotations(r, drawable):
     return result
 
 
-# Primitive bounds store a surface ID at +76. Per-triangle tables also
-# contain flags which have not been established for authored boxes.
+# Primitive bounds store a contact at +76. Geometry bounds use face slots.
 SURFACE_IDS = {
     "DEFAULT": 0,
     "BODY": 0x3056,
@@ -64,6 +64,15 @@ class Collider:
     half: tuple
     mass: float
     surface: str = "AUTO"
+    triangle_box: bool = False
+
+    @property
+    def bound_kind(self):
+        return 4 if self.triangle_box else self.kind
+
+    @property
+    def bound_half(self):
+        return np.asarray(self.half) + vehicle_box_mesh.PAD if self.triangle_box else self.half
 
     @property
     def surface_id(self):
@@ -260,6 +269,8 @@ def physical(c):
         moment = np.array([z * z / 4 + w * w / 3, z * z / 2, z * z / 4 + w * w / 3])
         return moment, math.pi * z * z * 2 * w, z, w
     a = np.square(c.half)
+    if c.triangle_box:
+        return (a.sum() - a) / 3, 8 * w * y * z, math.sqrt(a.sum()) * 1.0003 + .04, vehicle_box_mesh.margin(c.half)
     return (a.sum() - a) / 3, 8 * w * y * z, math.sqrt(a.sum()), min(0.04, min(c.half) / 4)
 
 
@@ -314,6 +325,15 @@ class Chassis:
                 f"{c.name}: expected a solid box or wheel disc",
             )
             require(math.isfinite(c.mass) and c.mass > 0, f"{c.name}: mass must be positive")
+            if c.triangle_box:
+                # This is a rigid proxy even for fixed glass. The visible windscreen
+                # can follow the body cage without mapping the collision vertices.
+                require(c.kind == 3 and min(c.half) > vehicle_box_mesh.PAD
+                        and ((c.bone.startswith("door_") and c.surface == "BODY")
+                             or (c.bone.startswith("window_") and c.surface == "SIDE_GLASS")
+                             or (c.bone == "windscreen" and c.surface == "WINDSCREEN")
+                             or (c.bone == "windscreen_r" and c.surface == "SIDE_GLASS")),
+                        f"{c.name}: triangulated boxes require a door or window, matching surface and thickness > 2 mm")
             require(
                 c.kind == 3 or abs(c.half[1] - c.half[2]) < 0.0001,
                 f"{c.name}: tyre Y and Z radii must match",
@@ -335,7 +355,7 @@ class Chassis:
         require(len(set(self.shape_keys)) == len(self.shapes), "Duplicate collision name")
         self.boxes = []
         for c in self.shapes:
-            w = np.abs(c.world[:3, :3]) @ c.half
+            w = np.abs(c.world[:3, :3]) @ c.bound_half
             p = c.world[:3, 3]
             self.boxes.append(np.stack([p - w, p + w]))
         self.box = union(self.boxes)
@@ -503,7 +523,7 @@ class Chassis:
             a = children + i * 80
             bone = self.joints[self.ids[c.bone]]
             local = np.linalg.inv(bone.world) @ c.world
-            b = alloc(v, 128)
+            b = alloc(v, vehicle_box_mesh.SIZE if c.triangle_box else 128)
             bounds.append(b)
             moments, volume, radius, margin = physical(c)
             volumes.append(volume)
@@ -512,9 +532,13 @@ class Chassis:
             link(v, a + 48, b)
             struct.pack_into("<IIQHH", v, a + 56, 0x3E, 0, 0x2007F33E40, groups.index(c.bone), i)
             v[masks + i * 16 : masks + i * 16 + 16] = v[a + 56 : a + 72]
-            struct.pack_into("<BBHfI", v, b + 16, c.kind, 1, i, radius, self.shape_keys[i])
-            struct.pack_into("<3ff3fI", v, b + 32, *c.half, margin, *(-np.array(c.half)), 2)
-            struct.pack_into("<I", v, b + 76, self.contact_word(c))
+            flags = 0x43 if c.triangle_box else 1
+            struct.pack_into("<BBHfI", v, b + 16, c.bound_kind, flags, i, radius, self.shape_keys[i])
+            struct.pack_into("<3ff3fI", v, b + 32, *c.bound_half, margin, *(-np.array(c.bound_half)), 2)
+            if c.triangle_box:
+                vehicle_box_mesh.write(v, b, c.half, margin, self.contact_word(c))
+            else:
+                struct.pack_into("<I", v, b + 76, self.contact_word(c))
             struct.pack_into("<4f", v, b + 96, *moments, volume)
             matrix(v, xforms + i * 64, c.world, (0, 0x40800000, 0xC0400000, joaat("chassis")))
             rot = c.world[:3, :3]
@@ -646,10 +670,13 @@ class Chassis:
             b = p(a + 48)
             group_index = u(a + 72, "H")
             require(group_index < len(self.groups), "Invalid collision group index")
-            require(u(b + 76) == self.contact_word(c), f"Incorrect collision surface: {c.name}")
+            contact = vehicle_box_mesh.material(r, b) if c.triangle_box else u(b + 76)
+            require(contact == self.contact_word(c), f"Incorrect collision surface: {c.name}")
             group = groups + group_index * 112
             x = unpack_matrix(r, p(comp + 120) + i * 64)
             moments, volume, radius, margin = physical(c)
+            if c.triangle_box:
+                vehicle_box_mesh.verify(r, b, c.half, margin)
             diagonal = r.array(a + 32, "f", 3).astype(float)
             require(
                 np.allclose(r.array(b + 96, "f", 4), [*moments, volume], atol=0)
@@ -668,9 +695,10 @@ class Chassis:
                 and u(group + 26, "H") <= i < u(group + 28, "H")
                 and p(p(comp + 112) + 8 * i) == b
                 and u(a + 74, "H") == i
-                and u(b + 16, "B") == c.kind
+                and u(b + 16, "B") == c.bound_kind and u(b + 18, "H") == i
                 and np.allclose(x, c.world, atol=0.00001)
-                and np.allclose(r.array(b + 32, "f", 3), c.half)
+                and np.allclose(r.array(b + 32, "f", 3), c.bound_half)
+                and np.allclose(r.array(b + 48, "f", 3), -np.asarray(c.bound_half))
                 and np.isclose(u(a + 44, "f"), c.mass),
                 "Invalid shape or binding",
             )

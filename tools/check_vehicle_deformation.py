@@ -309,7 +309,9 @@ def inspect_tier(r, slot, bones, nodes, cells, displacement, regions):
                 require(
                     (ids[0] if owner == panel else parent) == region[6], "Wrong panel vertex owner"
                 )
-            elif owner in {"chassis", "bodyshell", "chassis_lowlod"}:
+            elif owner in {"chassis", "bodyshell", "chassis_lowlod"} or (
+                r.u(240, "Q") and owner in {"windscreen", "windscreen_r"}
+            ):
                 region = regions[0]
             else:
                 wr.check_deformation(records, pts, ids[0])

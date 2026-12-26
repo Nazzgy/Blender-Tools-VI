@@ -66,7 +66,7 @@ def capture(cfg):
                 ob.btvi_collision_surface,
             )
         )
-    return Chassis(joints, colliders)
+    return Chassis(joints, colliders, window_maps=cfg.template_free and cfg.window_maps)
 
 
 def group(cfg, context):

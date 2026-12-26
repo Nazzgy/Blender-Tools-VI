@@ -91,11 +91,12 @@ def streams(plan, obj, loops, ids, points, normals):
     return result
 
 
-def collect(settings, levels, bones, validate_only=False, wheel_frames=None):
+def collect(settings, levels, bones, validate_only=False, wheel_frames=None, window_bones=()):
     groups, plans, indices, info = [], [], {}, {}
     for level in levels:
         count = 0
         batch = defaultdict(list)
+        glass = defaultdict(set)
         for obj in layer_objects(settings, level):
             bone = bone_id(obj, bones)
             require(not obj.data.is_editmode, f"Exit Edit Mode on {obj.name}")
@@ -110,10 +111,14 @@ def collect(settings, levels, bones, validate_only=False, wheel_frames=None):
                 if mat not in indices:
                     indices[mat] = len(plans)
                     plans.append(plan)
+                if bone in window_bones and plan.preset == "GLASS":
+                    glass[bone].add(indices[mat])
                 if not validate_only:
                     batch[indices[mat], bone].append(streams(plan, obj, loops, ids, pts, normals))
                 count += len(loops)
         require(count > 0, f"Empty level {level}")
+        for owner in window_bones:
+            require(len(glass[owner]) == 1, f"{level}: expected one glass material on {window_bones[owner]}")
         groups.append(batch)
         info[level] = count
     return groups, plans, info
@@ -142,13 +147,14 @@ def scene_grid(settings, chassis, collections):
         for obj in collection:
             owner = chassis.joints[bone_id(obj, chassis.ids)].name
             panel = owner.removesuffix("_mesh") if settings.panel_deformation else None
-            if owner not in Grid.body_names and panel not in ("bonnet", "boot"):
+            body = owner in Grid.body_names or (chassis.window_maps and owner in ("windscreen", "windscreen_r"))
+            if not body and panel not in ("bonnet", "boot"):
                 continue
             matrix = np.asarray(obj.matrix_world)
             xyz = fetch(obj.data.vertices, "co", 3) @ matrix[:3, :3].T + matrix[:3, 3]
             require(len(xyz), f"Empty body mesh {obj.name}")
             bounds = np.stack([xyz.min(0), xyz.max(0)]) + np.asarray(settings.offset)
-            if owner in Grid.body_names:
+            if body:
                 boxes.append(bounds)
             else:
                 panels[panel].append(bounds)
@@ -220,6 +226,12 @@ def _export_rest(settings, validate_only, src, dst):
         }
         require(wheel_frames, "Turn right wheel meshes requires right wheel joints")
         report["turned_wheel_joints"] = [bones[i] for i in wheel_frames]
+    window_bones = {}
+    if chassis and chassis.window_maps:
+        from . import vehicle_windows
+
+        window_bones = {chassis.ids[c.bone]: c.bone for _, c in vehicle_windows.panes(chassis)}
+        report["notes"].append("Experimental window masks use the visible pane shapes in each fragment.")
     grid = None
     collections = [layer_objects(settings, x) for x in ("High", "Mid", "Low", "Base")]
     if chassis:
@@ -283,7 +295,7 @@ def _export_rest(settings, validate_only, src, dst):
                 labels = (source_id + suffix[:-4], label)
                 writer.identity(r, labels[0])
             groups, plans, counts = collect(
-                settings, levels, {b: i for i, b in enumerate(bones)}, validate_only, wheel_frames
+                settings, levels, {b: i for i, b in enumerate(bones)}, validate_only, wheel_frames, window_bones
             )
             report["levels"].update(counts)
             report["materials"][f] = []
@@ -341,6 +353,8 @@ def _export_rest(settings, validate_only, src, dst):
             writer.identity(result, label)
             if chassis:
                 chassis.verify(result, grid if suffix == ".zft" else None)
+                if chassis.window_maps:
+                    report.setdefault("windows", {})[f] = vehicle_windows.verify(result, chassis)
             stats = {} if grid is not None else None
             total = writer.verify(result, specs, pool.encoded, groups, checks, grid, stats)
             if stats is not None:

@@ -124,6 +124,30 @@ def _model(v, rows, size):
     return m
 
 
+def verify_lod_ranges(r, lod_count):
+    """Check each LOD's half-open range in the flattened model list."""
+    draw = r.ptr(24)
+    info = r.ptr(draw + 176)
+    require(
+        1 <= lod_count <= 2 and info + 48 <= r.end and r.u(info + 24) == lod_count * 65537,
+        "Invalid LOD range count or capacity",
+    )
+    ranges = r.ptr(info + 16)
+    require(ranges + 4 * lod_count <= r.end, "Truncated LOD ranges")
+    start = 0
+    for slot in range(lod_count):
+        listing = r.ptr(draw + 80 + 8 * slot)
+        require(listing + 16 <= r.end, "Truncated LOD model list")
+        count = r.u(listing + 8, "H")
+        stop = start + count
+        require(
+            count > 0 and struct.unpack_from("<HH", r.data, ranges + 4 * slot) == (start, stop),
+            f"Wrong model range for LOD {slot}",
+        )
+        start = stop
+    require(r.u(info + 40) == start * 65537, "LOD ranges do not cover the model table")
+
+
 def draw_lists(v, phy, levels, chassis, grid=None):
     """Append model tables to a fresh drawable and return vehicle_writer.verify checks."""
     r = Resource(v, len(v))
@@ -132,10 +156,11 @@ def draw_lists(v, phy, levels, chassis, grid=None):
     require(0 < size <= 1024 and r.u(r.ptr(o + 24) + 108, "H") == size, "Invalid rig size")
     shader_count = r.u(r.ptr(o + 16) + 24, "H")
     require(1 <= len(levels) <= 2 and all(levels), "Expected one or two nonempty LODs")
-    ranges, checks, boxes = [], [], []
+    lod_ranges, ranges, checks, boxes = [], [], [], []
     for slot, groups in enumerate(levels):
         rows = list(_records(v, phy, groups, size, shader_count, grid))
         models = []
+        first_model = len(ranges)
         for i in range(0, len(rows), 255):
             part = rows[i : i + 255]
             model = _model(v, part, size)
@@ -145,18 +170,19 @@ def draw_lists(v, phy, levels, chassis, grid=None):
             for _, box, shader, bone, start, count in part:
                 checks.append((slot, shader, bone, start, count))
                 boxes.append(box)
+        lod_ranges.append((first_model, len(ranges)))
         lst = alloc(v, 16)
         link(v, o + 80 + 8 * slot, lst)
         table(v, lst, pointers(models), len(models))
     n = len(checks)
     require(4 * n <= 65535, "Too many UV density records")
-    # The four tables and the UV header occupy 80 bytes. The two trailing
+    # The five table descriptors occupy 80 bytes. The two trailing
     # optional descriptors must not alias the first UV values.
     at = alloc(v, 112)
     link(v, o + 176, at)
-    # Unit density for four UV layers. The optional second table is empty.
+    # Unit density for four UV layers, then LOD -> model -> geometry -> box.
     table(v, at, struct.pack("<f", 1.0) * (4 * n), 4 * n)
-    link(v, at + 16, alloc(v, 16))
+    table(v, at + 16, b"".join(struct.pack("<HH", *pair) for pair in lod_ranges), len(lod_ranges))
     table(v, at + 32, b"".join(struct.pack("<HH", *pair) for pair in ranges), len(ranges))
     table(v, at + 48, b"".join(struct.pack("<HH", i, i + 1) for i in range(n)), n)
     basis = struct.pack("<12f", 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0)
@@ -166,4 +192,5 @@ def draw_lists(v, phy, levels, chassis, grid=None):
     for field, box in ((o + 32, bounds), (128, union([bounds, chassis.box]))):
         centre = box.mean(0)
         struct.pack_into("<4f", v, field, *centre, np.linalg.norm(box[1] - centre))
+    verify_lod_ranges(Resource(v, len(v)), len(levels))
     return checks

@@ -68,6 +68,11 @@ class BTVI_Package(bpy.types.PropertyGroup):
                     "Only use for integrated wheel meshes on vehicles that turn the right wheels in game",
         default=False,
     )
+    window_maps: BoolProperty(
+        name="Generate window shatter maps",
+        description="Build experimental per-pane damage maps from glass meshes, matching window bones and glass colliders",
+        default=False,
+    )
     check_wheel_travel: BoolProperty(
         name="Check steering and suspension",
         description="Check tyre discs against other boxes throughout the selected range in model space",
@@ -433,6 +438,7 @@ class BTVI_PT_export(bpy.types.Panel):
             if cfg.damage_grid:
                 layout.prop(cfg, "panel_deformation")
             layout.prop(cfg, "turn_right_wheels")
+            layout.prop(cfg, "window_maps")
         else:
             layout.prop(cfg, "source")
             layout.prop(cfg, "template_id")

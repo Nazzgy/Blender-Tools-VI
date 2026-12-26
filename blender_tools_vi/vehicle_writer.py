@@ -733,6 +733,11 @@ def build_fresh(stem, suffix, specs, images, levels, chassis, grid=None):
     vehicle_surfaces.write(v, phy, specs, images)
     checks = vehicle_mesh.draw_lists(v, phy, levels, chassis, grid)
     vehicle_fragment.draw_masks(v, levels)
+    if chassis.window_maps:
+        from . import vehicle_windows
+
+        vehicle_windows.write(v, chassis, specs, levels, checks)
+    vehicle_mesh.verify_lod_ranges(Resource(v, len(v)), len(levels))
     return finish_vehicle(v, phy, 0x1F62), checks
 
 

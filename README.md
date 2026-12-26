@@ -302,6 +302,22 @@ The presets use IDs observed on vehicle parts in build 1.0.2.1. Primitive
 contact IDs alone do not describe triangle flags, glass breakage or projectile
 penetration. Test impact effects on the intended game build.
 
+#### Experimental vehicle windows
+
+In a development build, enable **Generate window shatter maps** under
+**Build without a template**. Give each pane a separate bone and collision
+box. Use `windscreen` and `windscreen_r` under the chassis, and a `window_*`
+bone under each door. Select **Windscreen** on the front box and **Side glass**
+on the other panes. The visible pane must use one **Window glass** material
+on its own bone in each LOD. Leave the option off for older rigs with glass
+merged into the chassis or doors.
+
+The exporter projects each pane onto its own plane and packs the silhouette
+into an HWGV table. Each window links a collision child to the corresponding
+glass geometry. The approximation of curved glass, the border falloff and
+the response to a hit need in-game verification. Persistent marks on metal
+are separate from these maps.
+
 ### Template-free offline export
 
 Blender Tools VI can create a vehicle from scene data alone.

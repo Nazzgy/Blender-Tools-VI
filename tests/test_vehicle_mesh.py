@@ -140,7 +140,28 @@ class VehicleMeshTests(unittest.TestCase):
         self.assertEqual([r.u(m + 54, "H") for m in models], [255, 1])
         ranges = r.ptr(r.ptr(o + 176) + 32)
         self.assertEqual(struct.unpack_from("<4H", r.data, ranges), (0, 255, 255, 256))
+        info = r.ptr(o + 176)
+        self.assertEqual(r.u(info + 24), 0x10001)
+        self.assertEqual(struct.unpack_from("<2H", r.data, r.ptr(info + 16)), (0, 2))
         self.assertEqual([c[2] for c in checks], list(range(256)))
+
+    def test_lod_ranges_address_models_not_geometries(self):
+        from blender_tools_vi import vehicle_mesh as mesh
+
+        a = triangle()
+        r, _ = self.build([{(0, i): [a] for i in range(256)}, {(1, 0): [a], (1, 1): [a]}])
+        info = r.ptr(r.ptr(24) + 176)
+        lods = r.ptr(info + 16)
+        self.assertEqual(r.u(info + 24), 0x20002)
+        self.assertEqual(struct.unpack_from("<4H", r.data, lods), (0, 2, 2, 3))
+        self.assertEqual(struct.unpack_from("<6H", r.data, r.ptr(info + 32)), (0, 255, 255, 256, 256, 258))
+        mesh.verify_lod_ranges(r, 2)
+        for field in (info + 24, info + 26, info + 40, info + 42, lods, lods + 2, lods + 4, lods + 6):
+            with self.subTest(field=field):
+                bad = bytearray(r.data)
+                bad[field] ^= 1
+                with self.assertRaisesRegex(ValueError, "LOD"):
+                    mesh.verify_lod_ranges(mesh.Resource(bad, r.end), 2)
 
     def test_bad_inputs(self):
         from blender_tools_vi import vehicle_mesh as mesh

@@ -41,7 +41,8 @@ class Grid:
     body_names = frozenset(_BODY)
 
     def __init__(self, chassis, mesh_bounds, panel_bounds=None):
-        self.body = {i for i, joint in enumerate(chassis.joints) if joint.name in _BODY}
+        body = _BODY | ({"windscreen", "windscreen_r"} if chassis.window_maps else set())
+        self.body = {i for i, joint in enumerate(chassis.joints) if joint.name in body}
         bounds = panel_bounds or {}
         self.panels = [
             Panel(chassis, name, bounds[name], i, len(bounds))
@@ -61,13 +62,13 @@ class Grid:
         # A runtime hit on a moving joint walks up its 0x200 ancestors and
         # reads a cell from the top of the chain. Rigid mesh weights do not
         # supply that cell. Bind the pivot once and let descendants follow.
-        moving = {i for i, j in enumerate(chassis.joints) if j.name not in _BODY | {"overheat", "fuel_tank"}}
+        moving = {i for i, j in enumerate(chassis.joints) if j.name not in body | {"overheat", "fuel_tank"}}
         moving.difference_update(self.by_joint)
         self.anchors = {i for i in moving if chassis.joints[i].parent not in moving}
         self.moving = moving
         pivots = [
             j.world[:3, 3] for i, j in enumerate(chassis.joints)
-            if j.name in _BODY | _MARKERS or i in self.anchors
+            if j.name in body | _MARKERS or i in self.anchors
         ]
         pts = np.vstack([points, *boxes, *pivots, *[panel.nodes for panel in self.panels]])
         # Include quantization drift at both ends of a boundary cell.

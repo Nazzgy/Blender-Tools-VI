@@ -264,12 +264,13 @@ def physical(c):
 
 
 class Chassis:
-    def __init__(self, joints, colliders):
+    def __init__(self, joints, colliders, *, window_maps=False):
         require(
             1 <= len(joints) <= 512 and 1 <= len(colliders) <= 512,
             "Provide 1 to 512 bones and collision shapes",
         )
         self.joints = joints
+        self.window_maps = window_maps
         self.ids = {}
         self.keys = []
         self.last = list(range(1, len(joints) + 1))
@@ -323,6 +324,12 @@ class Chassis:
         require("chassis" in self.groups, "Add at least one collision box on chassis")
         # Group zero owns the fragment. Mesh names (e.g. bonnet) may sort before chassis.
         self.groups = {k: self.groups[k] for k in self.ids if k in self.groups}
+        self.group_parents = {k: "chassis" for k in self.groups if k != "chassis"}
+        if window_maps:
+            from .vehicle_windows import group_order
+
+            order, self.group_parents = group_order(self)
+            self.groups = {k: self.groups[k] for k in order}
         self.shapes = [c for k in self.groups for c in self.groups[k]]
         self.shape_keys = [joaat(c.name) for c in self.shapes]
         require(len(set(self.shape_keys)) == len(self.shapes), "Duplicate collision name")
@@ -445,6 +452,8 @@ class Chassis:
         for i, k in enumerate(groups):
             pos = structure + i * 112
             stop = cursor + len(self.groups[k])
+            dependents = [j for j, child in enumerate(groups) if self.group_parents.get(child) == k]
+            parent = groups.index(self.group_parents[k]) if i else 65535
             struct.pack_into("<I", v, pos + 8, joaat(k))
             struct.pack_into(
                 "<9H",
@@ -452,9 +461,9 @@ class Chassis:
                 pos + 16,
                 self.ids[k],
                 0,
-                1 if not i and ng > 1 else 65535,
-                0 if i else 65535,
-                0 if i else ng - 1,
+                dependents[0] if dependents else 65535,
+                parent,
+                len(dependents),
                 cursor,
                 stop,
                 stop,
@@ -505,7 +514,7 @@ class Chassis:
             v[masks + i * 16 : masks + i * 16 + 16] = v[a + 56 : a + 72]
             struct.pack_into("<BBHfI", v, b + 16, c.kind, 1, i, radius, self.shape_keys[i])
             struct.pack_into("<3ff3fI", v, b + 32, *c.half, margin, *(-np.array(c.half)), 2)
-            struct.pack_into("<H", v, b + 76, c.surface_id)
+            struct.pack_into("<I", v, b + 76, self.contact_word(c))
             struct.pack_into("<4f", v, b + 96, *moments, volume)
             matrix(v, xforms + i * 64, c.world, (0, 0x40800000, 0xC0400000, joaat("chassis")))
             rot = c.world[:3, :3]
@@ -535,6 +544,11 @@ class Chassis:
         link(v, bvh + 80, alloc(v, nodes.tobytes()))
         struct.pack_into("<II", v, bvh + 88, len(nodes), len(nodes))
         self.verify(Resource(v, len(v)))
+
+    def contact_word(self, shape):
+        if self.window_maps and shape.surface in ("SIDE_GLASS", "WINDSCREEN"):
+            return 0x84000000 | shape.surface_id
+        return shape.surface_id
 
     def verify(self, r, grid=None):
         p, u = r.ptr, r.u
@@ -632,7 +646,7 @@ class Chassis:
             b = p(a + 48)
             group_index = u(a + 72, "H")
             require(group_index < len(self.groups), "Invalid collision group index")
-            require(u(b + 76, "H") == c.surface_id, f"Incorrect collision surface: {c.name}")
+            require(u(b + 76) == self.contact_word(c), f"Incorrect collision surface: {c.name}")
             group = groups + group_index * 112
             x = unpack_matrix(r, p(comp + 120) + i * 64)
             moments, volume, radius, margin = physical(c)

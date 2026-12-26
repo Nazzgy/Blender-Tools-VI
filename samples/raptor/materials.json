@@ -1,0 +1,1063 @@
+{
+  "02_Difuse.001": {
+    "surface": "Detail",
+    "normal_uv": [
+      "UVMap"
+    ],
+    "images": [
+      "02_Difuse.001_baseColor",
+      "02_Difuse.001_normal"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "11BLACK.001": {
+    "surface": "Trim",
+    "normal_uv": [],
+    "images": [
+      "11BLACK.001_baseColor"
+    ],
+    "preset": "TRIM",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "665.001": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [
+      "665.001_baseColor"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "930_chromes": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [
+      "930_chromes_baseColor"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "930_plastics": {
+    "surface": "Trim",
+    "normal_uv": [],
+    "images": [
+      "930_plastics_baseColor"
+    ],
+    "preset": "TRIM",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "930_plastics.001": {
+    "surface": "Trim",
+    "normal_uv": [],
+    "images": [
+      "930_plastics_baseColor"
+    ],
+    "preset": "TRIM",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "Cencom_diffuse.001": {
+    "surface": "Detail",
+    "normal_uv": [
+      "UVMap"
+    ],
+    "images": [
+      "Cencom_diffuse.001_normal",
+      "Siren_Control_BaseColor_2K",
+      "Siren_Control_Emission_2K"
+    ],
+    "preset": "EMISSION",
+    "effect": "standard_vehicle_emissive_layer",
+    "bucket": 0
+  },
+  "Cencom_emissive.001": {
+    "surface": "Lighting",
+    "normal_uv": [],
+    "images": [
+      "Siren_Control_BaseColor_2K",
+      "Siren_Control_Emission_2K"
+    ],
+    "preset": "EMISSION",
+    "effect": "standard_vehicle_emissive_layer",
+    "bucket": 0
+  },
+  "Coban_tex.003": {
+    "surface": "Instruments",
+    "normal_uv": [
+      "UVMap"
+    ],
+    "images": [
+      "Coban_tex.003_baseColor",
+      "Coban_tex.003_normal"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "Cockpit | anti-reflection instrument glass": {
+    "surface": "Glass",
+    "normal_uv": [],
+    "images": [],
+    "preset": "GLASS",
+    "effect": "standard_vehicle_glass",
+    "bucket": 1
+  },
+  "Cockpit | readable gauges": {
+    "surface": "Instruments",
+    "normal_uv": [],
+    "images": [
+      "Gauges_BaseColor_2K"
+    ],
+    "preset": "EMISSION",
+    "effect": "standard_vehicle_emissive_layer",
+    "bucket": 0
+  },
+  "Console | readable raised button labels": {
+    "surface": "Detail",
+    "normal_uv": [
+      "UVMap"
+    ],
+    "images": [
+      "Cencom_diffuse.001_normal",
+      "Siren_Control_BaseColor_2K",
+      "Siren_Control_Emission_2K"
+    ],
+    "preset": "EMISSION",
+    "effect": "standard_vehicle_emissive_layer",
+    "bucket": 0
+  },
+  "Console | tactile rubber button": {
+    "surface": "Rubber",
+    "normal_uv": [],
+    "images": [],
+    "preset": "TYRE",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "Emis.001": {
+    "surface": "Lighting",
+    "normal_uv": [],
+    "images": [
+      "Emis.001_baseColor"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "Headlamp | Object_10": {
+    "surface": "Lighting",
+    "normal_uv": [],
+    "images": [
+      "vehiclelights.010_baseColor"
+    ],
+    "preset": "EMISSION",
+    "effect": "standard_vehicle_emissive_layer",
+    "bucket": 0
+  },
+  "Headlamp | Object_110": {
+    "surface": "Lighting",
+    "normal_uv": [],
+    "images": [
+      "vehiclelights.010_baseColor"
+    ],
+    "preset": "EMISSION",
+    "effect": "standard_vehicle_emissive_layer",
+    "bucket": 0
+  },
+  "Headlamp | Object_142": {
+    "surface": "Lighting",
+    "normal_uv": [],
+    "images": [
+      "vehiclelights.010_baseColor"
+    ],
+    "preset": "EMISSION",
+    "effect": "standard_vehicle_emissive_layer",
+    "bucket": 0
+  },
+  "Headlamp | Object_179": {
+    "surface": "Lighting",
+    "normal_uv": [],
+    "images": [
+      "vehiclelights.010_baseColor"
+    ],
+    "preset": "EMISSION",
+    "effect": "standard_vehicle_emissive_layer",
+    "bucket": 0
+  },
+  "Headlamp | Object_181": {
+    "surface": "Lighting",
+    "normal_uv": [],
+    "images": [
+      "vehiclelights.010_baseColor"
+    ],
+    "preset": "EMISSION",
+    "effect": "standard_vehicle_emissive_layer",
+    "bucket": 0
+  },
+  "Headlamp | Object_183": {
+    "surface": "Lighting",
+    "normal_uv": [],
+    "images": [
+      "vehiclelights.010_baseColor"
+    ],
+    "preset": "EMISSION",
+    "effect": "standard_vehicle_emissive_layer",
+    "bucket": 0
+  },
+  "Headlamp | Object_185": {
+    "surface": "Lighting",
+    "normal_uv": [],
+    "images": [
+      "vehiclelights.010_baseColor"
+    ],
+    "preset": "EMISSION",
+    "effect": "standard_vehicle_emissive_layer",
+    "bucket": 0
+  },
+  "Interior | charcoal automotive leather": {
+    "surface": "Leather",
+    "normal_uv": [
+      "UVMap.003"
+    ],
+    "images": [
+      "Seat_Leather_BaseColor",
+      "Seat_Leather_Normal",
+      "Seat_Leather_Roughness"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "Interior | charcoal automotive leather.001": {
+    "surface": "Leather",
+    "normal_uv": [
+      "UVMap.005"
+    ],
+    "images": [
+      "Seat_Leather_BaseColor",
+      "Seat_Leather_Normal",
+      "Seat_Leather_Roughness"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "Interior | fine steering leather": {
+    "surface": "Leather",
+    "normal_uv": [
+      "UVMap.003"
+    ],
+    "images": [
+      "Steering_Leather_BaseColor",
+      "Steering_Leather_Normal",
+      "Steering_Leather_Roughness"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "Interior | floor carpet textile": {
+    "surface": "Textile",
+    "normal_uv": [
+      "UVMap.003"
+    ],
+    "images": [
+      "Carpet_BaseColor",
+      "Carpet_Normal",
+      "Carpet_Roughness"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "Interior | floor carpet textile.001": {
+    "surface": "Textile",
+    "normal_uv": [
+      "UVMap.005"
+    ],
+    "images": [
+      "Carpet_BaseColor",
+      "Carpet_Normal",
+      "Carpet_Roughness"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "Interior | grained soft-touch dashboard": {
+    "surface": "Dashboard",
+    "normal_uv": [
+      "UVMap.003"
+    ],
+    "images": [
+      "Dashboard_BaseColor",
+      "Dashboard_Normal",
+      "Dashboard_Roughness"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "Interior | grained soft-touch dashboard.001": {
+    "surface": "Dashboard",
+    "normal_uv": [
+      "UVMap.005"
+    ],
+    "images": [
+      "Dashboard_BaseColor",
+      "Dashboard_Normal",
+      "Dashboard_Roughness"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "LED | roof BLUE | triple flash": {
+    "surface": "Lighting",
+    "normal_uv": [],
+    "images": [
+      "emerglights.001_baseColor"
+    ],
+    "preset": "EMISSION",
+    "effect": "standard_vehicle_emissive_layer",
+    "bucket": 0
+  },
+  "LED | roof RED | triple flash": {
+    "surface": "Lighting",
+    "normal_uv": [],
+    "images": [
+      "emerglights.001_baseColor"
+    ],
+    "preset": "EMISSION",
+    "effect": "standard_vehicle_emissive_layer",
+    "bucket": 0
+  },
+  "MAATE_WhelenDominator.001": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [
+      "MAATE_WhelenDominator.001_baseColor"
+    ],
+    "preset": "CUTOUT",
+    "effect": "standard_vehicle",
+    "bucket": 3
+  },
+  "Moto-6500_defuse.001": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [
+      "Moto-6500_defuse.001_baseColor"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "POLICE | Black White Livery": {
+    "surface": "Body paint",
+    "normal_uv": [],
+    "images": [
+      "vehicle_generic_smallspecmap__PAINT_1_.005_baseColor"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "Radio | matte rubber cable": {
+    "surface": "Rubber",
+    "normal_uv": [],
+    "images": [],
+    "preset": "TYRE",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "Wheel | neutral machined gunmetal": {
+    "surface": "Wheel",
+    "normal_uv": [],
+    "images": [],
+    "preset": "TRIM",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "anpr_v.003": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [
+      "anpr_v.003_baseColor"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "b55.001": {
+    "surface": "Trim",
+    "normal_uv": [],
+    "images": [],
+    "preset": "TRIM",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "b55.004": {
+    "surface": "Trim",
+    "normal_uv": [],
+    "images": [],
+    "preset": "TRIM",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "base.001": {
+    "surface": "Trim",
+    "normal_uv": [],
+    "images": [
+      "base.001_baseColor"
+    ],
+    "preset": "TRIM",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "blackish.001": {
+    "surface": "Trim",
+    "normal_uv": [],
+    "images": [],
+    "preset": "TRIM",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "blackish.003": {
+    "surface": "Trim",
+    "normal_uv": [],
+    "images": [],
+    "preset": "TRIM",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "blank_normal.001": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "blue": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [
+      "blue.dds"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "blue_colour.001": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [
+      "blue_colour.dds"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "brown.001": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [
+      "brown.dds"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "bw00a.002": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "carpet.003": {
+    "surface": "Textile",
+    "normal_uv": [],
+    "images": [
+      "carpet.003_baseColor"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "cf54.001": {
+    "surface": "Instruments",
+    "normal_uv": [],
+    "images": [
+      "cf54.001_baseColor"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "cf54_emis.001": {
+    "surface": "Lighting",
+    "normal_uv": [
+      "UVMap"
+    ],
+    "images": [
+      "cf54_emis.001_baseColor"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "chrome": {
+    "surface": "Metal",
+    "normal_uv": [],
+    "images": [],
+    "preset": "TRIM",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "chrome.001": {
+    "surface": "Metal",
+    "normal_uv": [],
+    "images": [],
+    "preset": "TRIM",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "circle.001": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [
+      "circle.dds"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "console.003": {
+    "surface": "Instruments",
+    "normal_uv": [
+      "UVMap"
+    ],
+    "images": [
+      "console.003_baseColor",
+      "console.003_normal"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "crome.011": {
+    "surface": "Metal",
+    "normal_uv": [],
+    "images": [],
+    "preset": "TRIM",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "deng.001": {
+    "surface": "Lighting",
+    "normal_uv": [],
+    "images": [
+      "deng.001_baseColor"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "dinghyblack.012": {
+    "surface": "Rubber",
+    "normal_uv": [],
+    "images": [],
+    "preset": "TYRE",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "discbrake.004": {
+    "surface": "Wheel",
+    "normal_uv": [],
+    "images": [
+      "discbrake.004_baseColor"
+    ],
+    "preset": "TRIM",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "dradar.003": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [
+      "dradar.003_baseColor"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "f588bbd4737c50b4b9241bfe3f2f7396.001": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "for_badge.001": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [
+      "for_badge.001_baseColor"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "genesis.001": {
+    "surface": "Instruments",
+    "normal_uv": [],
+    "images": [
+      "genesis.001_baseColor"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "glass.006": {
+    "surface": "Lens unchanged",
+    "normal_uv": [],
+    "images": [],
+    "preset": "ALPHA",
+    "effect": "standard_vehicle_alpha",
+    "bucket": 1
+  },
+  "glass.006 | Windows": {
+    "surface": "Glass",
+    "normal_uv": [],
+    "images": [],
+    "preset": "GLASS",
+    "effect": "standard_vehicle_glass",
+    "bucket": 1
+  },
+  "goma.002": {
+    "surface": "Rubber",
+    "normal_uv": [],
+    "images": [
+      "goma.002_baseColor"
+    ],
+    "preset": "TYRE",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "green.001": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [
+      "green.dds"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "grill.001": {
+    "surface": "Trim",
+    "normal_uv": [],
+    "images": [
+      "grill.001_baseColor"
+    ],
+    "preset": "TRIM",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "hen_velociraptor6x6_18_doortags_diff.001": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [
+      "HEN_Velociraptor6x6_18_DoorTags_DIFF"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "keyhole.001": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [
+      "keyhole.001_baseColor"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "lasluces.001": {
+    "surface": "Lighting",
+    "normal_uv": [],
+    "images": [
+      "lasluces.001_baseColor"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "leathers": {
+    "surface": "Leather",
+    "normal_uv": [],
+    "images": [
+      "leathers_baseColor"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "leathersw.003": {
+    "surface": "Leather",
+    "normal_uv": [],
+    "images": [
+      "leathersw.003_baseColor"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "magnetic_mic.001": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "metal.001": {
+    "surface": "Metal",
+    "normal_uv": [],
+    "images": [],
+    "preset": "TRIM",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "orange.001": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [
+      "orange.dds"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "pedals.001": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [
+      "pedals.001_baseColor"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "pedals.002": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [
+      "pedals.001_baseColor"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "plast": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [
+      "red.dds"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "plastic_spec2": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [
+      "Image",
+      "plastic_spec2.dds"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "purple": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [
+      "purple.dds"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "red.001": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "rivet.001": {
+    "surface": "Metal",
+    "normal_uv": [],
+    "images": [
+      "rivet.001_baseColor"
+    ],
+    "preset": "TRIM",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "screenw.001": {
+    "surface": "Instruments",
+    "normal_uv": [],
+    "images": [],
+    "preset": "EMISSION",
+    "effect": "standard_vehicle_emissive_layer",
+    "bucket": 0
+  },
+  "screw.001": {
+    "surface": "Metal",
+    "normal_uv": [],
+    "images": [],
+    "preset": "TRIM",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "spotlight.005": {
+    "surface": "Lighting",
+    "normal_uv": [],
+    "images": [
+      "spotlight.005_baseColor"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "spotlight_emis.001": {
+    "surface": "Lighting",
+    "normal_uv": [
+      "UVMap"
+    ],
+    "images": [
+      "spotlight.005_baseColor",
+      "spotlight_emis.001_normal"
+    ],
+    "preset": "EMISSION",
+    "effect": "standard_vehicle_emissive_layer",
+    "bucket": 0
+  },
+  "st": {
+    "surface": "Detail",
+    "normal_uv": [
+      "UVMap.005"
+    ],
+    "images": [
+      "Stitching_BaseColor-Stitching_Alpha",
+      "Stitching_Normal",
+      "Stitching_Roughness"
+    ],
+    "preset": "CUTOUT",
+    "effect": "standard_vehicle",
+    "bucket": 3
+  },
+  "st.001": {
+    "surface": "Textile",
+    "normal_uv": [
+      "UVMap.003"
+    ],
+    "images": [
+      "Stitching_BaseColor-Stitching_Alpha",
+      "Stitching_Normal",
+      "Stitching_Roughness"
+    ],
+    "preset": "CUTOUT",
+    "effect": "standard_vehicle",
+    "bucket": 3
+  },
+  "stitch.001": {
+    "surface": "Textile",
+    "normal_uv": [
+      "UVMap"
+    ],
+    "images": [
+      "stitch_001_nrml.dds",
+      "stitch_002_diffuse"
+    ],
+    "preset": "CUTOUT",
+    "effect": "standard_vehicle",
+    "bucket": 3
+  },
+  "stitch_001_opac__PAINT_2_.001": {
+    "surface": "Textile",
+    "normal_uv": [],
+    "images": [
+      "stitch_001_opac.dds"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "symbol3.001": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [
+      "symbol3.001_baseColor"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "symbols.001": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [
+      "symbols.001_baseColor"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "symbolstransparent.001": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [
+      "symbolstransparent.dds"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "teker.014": {
+    "surface": "Rubber",
+    "normal_uv": [],
+    "images": [],
+    "preset": "TYRE",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "undercarriage.004": {
+    "surface": "Trim",
+    "normal_uv": [],
+    "images": [
+      "undercarriage.004_baseColor"
+    ],
+    "preset": "TRIM",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "vehicle_generic_carbon.001": {
+    "surface": "Detail",
+    "normal_uv": [
+      "UVMap"
+    ],
+    "images": [
+      "vehicle_generic_carbon.001_baseColor",
+      "vehicle_generic_carbon.001_normal"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "vehicle_generic_detail2.001": {
+    "surface": "Detail",
+    "normal_uv": [
+      "UVMap"
+    ],
+    "images": [
+      "vehicle_generic_detail2.001_baseColor",
+      "vehicle_generic_detail2.001_normal"
+    ],
+    "preset": "EMIT_CUT",
+    "effect": "standard_vehicle_emissive_layer",
+    "bucket": 3
+  },
+  "vehicle_generic_smallspecmap": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "vehicle_generic_smallspecmap.001": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "vehicle_generic_tyrewallblack.001": {
+    "surface": "Tire",
+    "normal_uv": [
+      "UVMap"
+    ],
+    "images": [
+      "vehicle_generic_tyrewallblack.001_baseColor",
+      "vehicle_generic_tyrewallblack.001_normal"
+    ],
+    "preset": "TYRE",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "vehicle_generic_tyrewallblack.002": {
+    "surface": "Tire",
+    "normal_uv": [
+      "UVMap"
+    ],
+    "images": [
+      "vehicle_generic_tyrewallblack.001_baseColor",
+      "vehicle_generic_tyrewallblack.001_normal"
+    ],
+    "preset": "TYRE",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "vehicle_generic_tyrewallblack__PAINT_2_.001": {
+    "surface": "Tire",
+    "normal_uv": [],
+    "images": [],
+    "preset": "TYRE",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "vehiclelights.010": {
+    "surface": "Lighting",
+    "normal_uv": [],
+    "images": [
+      "vehiclelights.010_baseColor"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "vehiclelights128.001": {
+    "surface": "Lighting",
+    "normal_uv": [],
+    "images": [
+      "vehiclelights128.001_baseColor"
+    ],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  },
+  "yellow": {
+    "surface": "Detail",
+    "normal_uv": [],
+    "images": [],
+    "preset": "STANDARD",
+    "effect": "standard_vehicle",
+    "bucket": 0
+  }
+}

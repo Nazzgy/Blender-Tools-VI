@@ -1,5 +1,9 @@
 # Preparing a vehicle from a GTA VI reference
 
+See [Raptor Police and VISE](vehicle-addon.md) for registration limits and the [extension README](../README.md#vehicle-shaders-and-vehicle-export) for native ZFT export.
+
+**Historical scope.** The observations and limitations below describe Blender Tools VI 0.8.1 and its native workflow.
+
 **Status in 0.8.1.** You can inspect a stock vehicle in Blender, measure it, test its rig and use the measurements to prepare your own model. The extension cannot yet export a replacement or register a new vehicle. The last section describes how to prove a future add-on works. There is no verified installation procedure for a new car yet.
 
 ## Choose a reference

@@ -12,6 +12,14 @@ three ZFT model files with embedded textures.
 
 [How Blender Tools VI and RPF9 Explorer work together](docs/shared-workflow.md) covers the planned drag-and-drop workflow for vehicles, buildings, characters, clothing and animations.
 
+## Raptor Police in Blender Tools VI
+
+[Export fordraptor and check VISE prerequisites](docs/vehicle-addon.md) · [Český návod](docs/addon-auto-cs.md)
+
+The extension exports three native ZFTs from Raptor.blend. Independent registration
+with stock VISE remains unverified. The [Handling Editor](docs/shared-workflow.md#explorer-modules)
+is planned for RPF9 Explorer.
+
 ## What changed in 0.14.0
 
 Use [Build without a template](#template-free-offline-export) to export an
@@ -62,19 +70,17 @@ before a separate in-game vehicle can be considered working.
 
 ## Raptor Police sample
 
-**[Download Raptor.blend](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.14.0/Raptor.blend)** · [Complete sample ZIP](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.14.0/Raptor-Police-Blender-Sample.zip) · [Pose and rebuild guide](samples/raptor/README.md)
+**[Raptor.blend](samples/raptor/Raptor.blend)** · [Three reference ZFTs](samples/raptor/fordraptor-zft.zip) · [Pose and rebuild guide](samples/raptor/README.md)
 
 Open the scene in Blender 4.5 LTS with Blender Tools VI 0.14.0 enabled. The sample
 has 104 materials with assigned shaders, 80 packed images, four LODs, 17 bones and 28
-collision shapes. The ZIP also includes the original GLB, separate textures,
+collision shapes. The sample folder also includes the original GLB, separate textures,
 studio previews and build scripts.
 
-In **N → Blender Tools VI → Vehicle Export**, set only two paths.
-
-1. For **Template**, choose the folder containing your own unpacked RSC8 files
-   `ganado_hi.zft`, `ganado_mid.zft` and `ganado.zft`.
-2. For **New folder**, enter a fresh destination outside the template folder.
-   The parent directory must exist and the final folder must be new.
+In **N → Blender Tools VI → Vehicle Export**, enable **Build without a template**
+and keep **Export authored rig and collision** enabled. Only **New folder** is needed.
+The scene includes all four LODs, the armature and the collision collection.
+Choose an existing parent and a fresh destination such as `RaptorOut`.
 
 Click **Check Inputs**, then **Export Vehicle**. The output ID is `fordraptor`.
 The public sample uses its own 17-bone rig and opaque livery. It is separate from
@@ -248,8 +254,9 @@ only these three files.
 
 Blender stores the readback report in a **VI Export** text block. Changing Vehicle ID relocates the fragment,
 archetype and drawable names, and namespaces the new embedded textures. A new ID
-still requires separate registration in the game. Use a separate archive editor
-for RPF9 packaging. No archive, shared texture database or registration table is written.
+still requires separate registration in the game. This exporter writes no archive,
+shared texture database or registration table. See [Raptor and VISE](docs/vehicle-addon.md)
+for the remaining registration requirements.
 
 - Use power-of-two images up to 4096 pixels per side. The writer uses BC1 for
   opaque colour and surface data, BC3 for alpha and BC5 for tangent normals.

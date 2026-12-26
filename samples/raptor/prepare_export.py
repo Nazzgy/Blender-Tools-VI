@@ -16,16 +16,16 @@ LEVELS = ("High", "Mid", "Low", "Base")
 GUIDE = """Raptor Police  /  Blender Tools VI 0.14.0
 
 1. Enable Blender Tools VI. In the 3D Viewport press N and open Blender Tools VI.
-2. In Vehicle Export, leave Build without a template off. Choose the Template
-   folder containing your unpacked RSC8 files ganado_hi.zft, ganado_mid.zft
-   and ganado.zft.
-3. Set New folder to a fresh destination outside the template folder.
+2. Keep Build without a template and Export authored rig and collision enabled.
+   The scene supplies all four levels, the skeleton and collision shapes.
+   No template files are required.
+3. Set New folder to a fresh destination.
    Choose an existing parent and type a new final folder name, e.g. RaptorOut.
 4. Click Check Inputs, then Export Vehicle. The export can take a few minutes.
 
 The exporter writes fordraptor_hi.zft, fordraptor_mid.zft and fordraptor.zft
 with embedded textures. Read VI Export fordraptor in the Text Editor for details.
-Keep the supplied Vehicle ID, Template ID, four LODs, origin offset and rig settings.
+Keep the supplied Vehicle ID, four LODs, origin offset and rig settings.
 The collision collection is hidden for editing convenience. It still exports.
 The authored rig and collision are experimental. In-game status · not yet tested.
 No game files, archive editing, spawning or vehicle registration are included.
@@ -139,9 +139,9 @@ def main():
     bpy.ops.wm.open_mainfile(filepath=str(src.resolve()), load_ui=True)
     sc = bpy.context.scene
     cfg = sc.btvi_export
-    cfg.template_free = False
+    cfg.template_free = True
     cfg.stem = "fordraptor"
-    cfg.template_id = "ganado"
+    cfg.template_id = ""
     cfg.source = cfg.output = ""
     cfg.prefix = "Raptor"
     cfg.mid_limit = 1024
@@ -209,6 +209,7 @@ def main():
     measurements["pivots_m"] = {b.name: list(b.head_local) for b in rig.data.bones}
     measurements["export"] = {
         "template_id": cfg.template_id,
+        "template_free": cfg.template_free,
         "vehicle_id": cfg.stem,
         "offset_m": [0, 0, -0.93],
         "bones": len(rig.data.bones),

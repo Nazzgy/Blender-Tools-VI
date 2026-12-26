@@ -9,7 +9,8 @@ import bpy
 
 def check(scene, addon):
     cfg = scene.btvi_export
-    assert (cfg.template_id, cfg.stem, cfg.source, cfg.output) == ("ganado", "fordraptor", "", "")
+    assert cfg.template_free and not cfg.template_id
+    assert (cfg.stem, cfg.source, cfg.output) == ("fordraptor", "", "")
     assert cfg.prefix == "Raptor" and cfg.authored
     assert cfg.armature.name == "Raptor | Rig" and len(cfg.armature.data.bones) == 17
     assert cfg.bounds.name == "Raptor collision" and len(cfg.bounds.objects) == 28
@@ -55,17 +56,18 @@ def main():
     if enabled:
         addon = importlib.import_module(enabled[0])
     else:
-        sys.path.insert(0, str(Path(args[3]).resolve()))
+        root = Path(args[3]).resolve() if len(args) > 3 and args[3] != "--export" else Path(__file__).resolve().parents[2]
+        sys.path.insert(0, str(root))
         addon = importlib.import_module("blender_tools_vi")
         addon.register()
     try:
         bpy.ops.wm.open_mainfile(filepath=str(path), load_ui=True)
         scene = bpy.context.scene
         check(scene, addon)
-        if len(args) >= 3 and args[1] != "-":
+        if len(args) >= 2 and args[1] != "-":
             cfg = scene.btvi_export
-            cfg.source = str(Path(args[1]).resolve(strict=True))
-            cfg.output = str(Path(args[2]).resolve())
+            assert not cfg.source
+            cfg.output = str(Path(args[1]).resolve())
             assert bpy.ops.btvi.export_vehicle(validate_only=True) == {"FINISHED"}
             if "--export" in args:
                 assert bpy.ops.btvi.export_vehicle(validate_only=False) == {"FINISHED"}
@@ -77,7 +79,7 @@ def main():
                 }
                 assert report["levels"] == {"High": 657791, "Mid": 289677, "Low": 121686, "Base": 45285}
                 assert len(report["bones"]) == 17 and len(report["collision"]) == 28
-                print("PASS: three verified ZFTs after setting only two paths", flush=True)
+                print("PASS: three verified ZFTs without a template", flush=True)
     finally:
         if not enabled:
             addon.unregister()

@@ -1,0 +1,5 @@
+Ford F150 Raptor Police [ 2026 UPDATE ] by Vehsource | VHS Mods
+https://sketchfab.com/3d-models/ford-f150-raptor-police-2026-update-840ede58ed40499a9cf332e25129f0b2
+CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
+Adaptation by Nazzgy / Blender Tools VI. Rest pose, hierarchy, rigid rig, LOD drafts, material adjustments and measurements added. No endorsement implied.
+Export configuration, seats, rigid bindings and collision shapes added by Nazzgy / Blender Tools VI.

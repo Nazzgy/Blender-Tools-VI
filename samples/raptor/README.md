@@ -1,19 +1,19 @@
 # Raptor Police | Blender vehicle sample
 
-**[Download Raptor.blend](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.14.0/Raptor.blend)** · [Complete sample ZIP](https://github.com/Nazzgy/Blender-Tools-VI/releases/download/v0.14.0/Raptor-Police-Blender-Sample.zip)
+**[Raptor.blend](Raptor.blend)** · [Three ZFTs](fordraptor-zft.zip) · [Source GLB](Source/Raptor.glb) · [Previews](Previews/) · [Textures](Textures/)
 
-Use the standalone scene to study part separation, wheel alignment and four levels of detail in Blender 4.5 LTS. It includes 104 materials and all 80 images. The full ZIP also includes the source GLB, separate textures, seven studio previews and rebuild scripts.
+Use the standalone scene to study part separation, wheel alignment and four levels of detail in Blender 4.5 LTS. It includes 104 materials and all 80 images. The reference ZIP contains three template-free exports and attribution. Extract it separately from your new export.
 
-## Export with two paths
+## Export without a template
 
-Enable Blender Tools VI 0.14.0 before opening the scene. In Object Mode, press **N** in the 3D Viewport and open **Blender Tools VI → Vehicle Export**. Leave **Build without a template** off. This teaching scene uses the Ganado template workflow. Set only these fields.
+Enable Blender Tools VI 0.14.0 before opening the scene. In Object Mode, press **N** in the 3D Viewport and open **Blender Tools VI → Vehicle Export**.
 
-1. **Template** selects a folder containing your own unpacked RSC8 files named `ganado_hi.zft`, `ganado_mid.zft` and `ganado.zft`. Each must include its 16-byte RSC8 header. The add-on's raw archive extraction alone omits this header.
-2. **New folder** selects a fresh destination outside that folder. Choose an existing parent and type a new final folder name such as `RaptorOut`. The exporter creates it after validation.
+1. Enable **Build without a template** and keep **Export authored rig and collision** enabled.
+2. Set **New folder** to a fresh destination under an existing parent. The exporter creates the final folder after validation.
 
 Click **Check Inputs**, then **Export Vehicle**. Keep the saved shader assignments, High/Mid/Low/Base collections, origin offset, authored armature and collision settings. The hidden collision collection still exports. In **Text Editor**, open **VI Export fordraptor** to inspect the results.
 
-The three output files are `fordraptor_hi.zft` (High), `fordraptor_mid.zft` (Mid and Low) and `fordraptor.zft` (Base), each with embedded textures. Template files and game registration are separate. **In-game status · not yet tested.**
+The three output files are `fordraptor_hi.zft` (High), `fordraptor_mid.zft` (Mid and Low) and `fordraptor.zft` (Base), each with embedded textures. **In-game status · not yet tested.**
 
 ## Credit and license
 
@@ -23,7 +23,7 @@ Nazzgy / Blender Tools VI adapted the rest pose, aligned the origin, grouped mov
 
 ## Open the sample
 
-1. Open **Raptor.blend** directly, or extract the whole sample ZIP and open the scene inside it. Select Material Preview to see the paint and police livery. Blender uses its packed images unless you unpack or reload them.
+1. Open **Raptor.blend** and select Material Preview to see the paint and police livery. Blender uses its packed images unless you unpack or reload them.
 2. In the Outliner, expand **Raptor**. High starts visible. Use the eye icons to show one level at a time. Use the camera icons to select a level for rendering.
 3. Enable overlays, select **Raptor | Rig** and enter Pose Mode. Select a door and press **R, Y, Y** to turn it around local Y. Try -55 degrees on door_dside_f and +55 on door_pside_f. Reset with Alt+R. The hood opens around the bonnet bone. The tailgate uses boot.
 4. Save edits under a new name. The original eight animation actions belong to Source/Raptor.glb. The sample uses a rest pose and an editable rig. It includes box and disc colliders. Emergency light logic, suspension constraints and damage behavior are outside the sample.
@@ -49,24 +49,24 @@ Switch between High, Mid, Low and Base using the same view. High preserves the o
 
 A four-door pickup is a better reference than a two-door model. In the local comparison, bison1800 had a wheelbase of 3.6353 m and tracks of 1.7418 and 1.7218 m. The Raptor is about 114 mm longer between axles. With the axle midpoint fixed, the front and rear need about 57 mm of adjustment in opposite directions. Do not scale the entire truck to make one dimension match.
 
-The Ganado templates supply the resource layout and shader definitions. The sample supplies its own rest skeleton and collision shapes. In-game use still requires compatible metadata, vehicle registration and runtime testing.
+The scene supplies the rest skeleton and collision shapes. In-game use still requires compatible metadata, vehicle registration and runtime testing.
 
 ## Rebuild or test
 
-In the ZIP, run these commands from its root. Set the path to your own Blender executable. Use a new output directory. In the repository, run the scripts from samples/raptor and point to the source GLB you downloaded from the author.
+Run these commands from `samples/raptor`. Set your Blender path and choose fresh output directories.
 
 ```powershell
 $Blender = 'C:\Path\To\blender.exe'
-& $Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python Tools/build.py -- Source/Raptor.glb output
-& $Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python Tools/check.py -- output
-& $Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python Tools/refine_materials.py -- output/Raptor.blend study/Raptor.blend
-& $Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python Tools/check.py -- study
-& $Blender -b --disable-autoexec --python-exit-code 1 --python Tools/prepare_export.py -- study/Raptor.blend ready/Raptor.blend
-& $Blender -b --disable-autoexec --python-exit-code 1 --python Tools/check_export.py -- ready/Raptor.blend
-& $Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python Tools/preview.py -- ready
+& $Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python build.py -- Source/Raptor.glb output
+& $Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python check.py -- output
+& $Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python refine_materials.py -- output/Raptor.blend study/Raptor.blend
+& $Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python check.py -- study
+& $Blender -b --disable-autoexec --python-exit-code 1 --python prepare_export.py -- study/Raptor.blend ready/Raptor.blend
+& $Blender -b --disable-autoexec --python-exit-code 1 --python check_export.py -- ready/Raptor.blend
+& $Blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python preview.py -- ready
 ```
 
-The last preparation and export-check commands use the installed extension. To check the supplied scene without rebuilding, extract the full sample ZIP and pass a dot as the final argument to Tools/check.py. The check reopens the scene, verifies packed images against the separate files and exercises 11 moving bones at four levels. Run Tools/check_export.py with Raptor.blend to verify the saved presets and empty paths.
+Use the installed extension for preparation. To check the supplied scene directly, run `check.py` with `.` as its argument. Run `check_export.py` with `Raptor.blend` to verify template-free mode, saved presets and empty paths. Add a fresh output folder and `--export` to verify all three ZFTs.
 
 The builder targets one GLB revision. Compare Get-FileHash output with the source in measurements.json before rebuilding. If it differs, review the new hierarchy and update the part map and measurements together. Do not remove the revision check to force a different file through.
 
@@ -92,4 +92,4 @@ separately because collapsing coincident glass faces can tear out a pane.
 
 ## Material study
 
-Both downloads include the refined materials. In the Shader Editor, select the labelled Principled BSDF to edit the finish. Trim uses a Multiply node so the source vertex colours remain editable. The window material is separate from the emergency lenses. The Text Editor contains a material inventory under `Material study.json`. These settings preview the surfaces in Blender.
+The scene includes the refined materials. In the Shader Editor, select the labelled Principled BSDF to edit the finish. Trim uses a Multiply node so the source vertex colours remain editable. The window material is separate from the emergency lenses. The Text Editor contains a material inventory under `Material study.json`. These settings preview the surfaces in Blender.

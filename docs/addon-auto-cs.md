@@ -2,7 +2,9 @@
 
 [English](vehicle-addon.md) · Windows x64 · offline příběhový režim · 1.0.2.1
 
-Cílem je přidat `fordraptor` jako samostatný vůz. **K exportu stačí scéna a Blender Tools VI.** Registrace nového auta přes běžné VISE zatím není ověřená.
+**Raptor Police v13 funguje jako samostatný vůz v testovacím profilu Raptor-01.** VISE načítá devět souborů a místní spouštěč zajišťuje registraci ID `fordraptor`. Profil nepoužívá Vehicle Forge ani `addons.tsv`.
+
+**Veřejný vzorek na GitHubu je starší než v13.** Obsahuje scénu a tři ukázkové ZFT. Samotné VISE s tímto ZIPem nové auto nezaregistruje. Kroky 1 a 2 ukazují export modelu bez šablony. Pokud už máš připravený profil v13, přejdi ke kroku 5.
 
 ## 1. Připrav scénu a složky
 
@@ -22,32 +24,67 @@ D:\Cars\RaptorOut\fordraptor_mid.zft
 D:\Cars\RaptorOut\fordraptor.zft
 ```
 
-## 3. Co ještě chybí k samostatnému autu
+## 3. Kam patří soubory v profilu v13
 
-**ZFT zatím nech ve výstupní složce.** Pro tento export nemáme ověřenou instalační cestu v `mods`. Vehicle Forge používá vlastní kompilaci z GLB. K exportu z Blender Tools VI ho nepotřebuješ.
+Před změnami ukonči hru. Na čisté instalaci stáhni [VISE 1.0.1](https://github.com/letilav0/VISE/releases/tag/v1.0.1), rozbal `VISE-Runner-Bundle-1.0.1-windows-x64.zip` a spusť `Install-VISE.cmd`. Vyber složku s aktivním `vodka.exe`. Tento krok připraví VISE. V hotovém profilu ho neopakuj.
 
-- Addon musí ještě připravit kompatibilní `fordraptor_vehicleinfostr.zmt` a identitu auta. Vlastní `fordraptor_handlinginfo.zmt` je volitelný.
-- Při startu musí runner zpřístupnit zdroje, registrační data a seznam pro VISE. Soubor `addons.tsv` slouží nabídce. Ruční přidání řádku nezaregistruje auto ve hře.
-- Po implementaci ověř **F4 / Insert → Vehicle Menu → Vehicle Spawner → Installed Add-ons → Check registration**. Teprve po `fordraptor registered` zkus **Spawn and enter**. Ověř jízdu, zatáčení, brzdění, vystoupení, opětovné nastoupení a současnou existenci jiného sériového auta.
-
-## 4. Instalace běžného VISE pro kontrolu prostředí
-
-Stáhni [VISE 1.0.1](https://github.com/letilav0/VISE/releases/tag/v1.0.1). Tímto krokem ověříš načtení pluginů. Raptor se zatím v nabídce neobjeví.
-
-Rozbal celý `VISE-Runner-Bundle-1.0.1-windows-x64.zip` bokem. Spusť `Install-VISE.cmd`, vyber složku s EXE runneru a **VISE Menu**. Instalátor umístí potřebné soubory. Výběr důležitých cest vůči EXE vypadá takto.
+Níže jsou důležité cesty v testovací instalaci. V13 používá export `Standalone-19` a balíček `Independent-15`. Obsah jeho složky `addon` patří přímo do `bin\mods\stream\fordraptor\addon\`. Složku `addon` nevnořuj dvakrát.
 
 ```text
-D:\Runners\VODKA\
-  vodka.exe
-  xinput1_4.dll
-  vise.ini
-  plugins\vise-menu.asi
-  plugins\vise-vfs.asi
-  vise.log
+Trials\Raptor-01\
+  bin\
+    vodka.exe
+    xinput1_4.dll
+    vise_core.dll
+    vise.ini
+    vise-vfs.ini
+    profiles\1.0.2.1.json
+    profiles\natives.1.0.2.1.json
+    plugins\vise-vfs.asi
+    ViceHook.dll
+    plugins\Kerosene.asi
+    plugins\RaptorPolice.asi
+    mods\stream\fordraptor\addon\
+      fordraptor.zft
+      fordraptor_mid.zft
+      fordraptor_hi.zft
+      fordraptor_vehicleinfostr.zmt
+      fordraptor_handlinginfo.zmt
+      fordraptor_hullinfo.zmt
+      fordraptor_interior_bounds.zmt
+      fordraptor_batchlod.zdr
+      fordraptor_pickup_batchlod.zdr
+    overlay\
+  game\data.rpf
 ```
 
-Pro `fordraptor` nech `mods\stream` beze změny. Soubor `vise.log` vznikne po spuštění. Hledej `matched target image: build='1.0.2.1'` a `loaded plugin 'vise-menu.asi'`.
+Tři ZFT obsahují model, kolize a textury. Místní nástroj při sestavení balíčku doplní čtyři ZMT a dva ZDR. Do streamu nepatří scéna Blenderu, staré verze souborů, skripty ani `report.json`.
 
-**Handling Editor** pro úpravu jízdních vlastností je v [plánu RPF9 Exploreru](shared-workflow.md#explorer-modules). Verze 0.3.0 archivy pouze čte.
+V profilu v13 má `bin\vise-vfs.ini` toto nastavení pro [VISE VFS](https://github.com/letilav0/VISE/blob/v1.0.1/docs/vfs-modding-guide.md).
 
-[Studio](https://github.com/zexrox/vehicle-forge/blob/08246b9cc8b062ef3d542cd7403f879e65134fc0/docs/QUICK_START.md) · [Workspace](https://github.com/zexrox/vehicle-forge/blob/08246b9cc8b062ef3d542cd7403f879e65134fc0/docs/WORKSPACE.md) · [VISE 1.0.1](https://github.com/letilav0/VISE/blob/v1.0.1/docs/vehicle-addons.md) · [VFS](https://github.com/letilav0/VISE/blob/v1.0.1/docs/vfs-modding-guide.md)
+```ini
+[vfs]
+enabled = true
+mods_dir = mods
+enable_stream_overrides = true
+stream_dir = mods/stream
+log_first_hits = true
+allow_rpf_overrides = false
+```
+
+## 4. Jak hra pozná nové ID
+
+Místní spouštěč nastavuje `BTVI_OVERLAY` na `bin\overlay`. Ten obsahuje 81 souborů pro čtyři tabulky hry 1.0.2.1. Jde o `data/vehiclehandling`, `vehicles_cars_pickup`, `vehiclecontent` a `lights_and_vehicleinfo`. Tato podpora je součástí konkrétního runneru. Běžné `vise-vfs.ini` ji nenastaví.
+
+Profil navíc používá vlastní kopii `game\data.rpf` s upravenou stránkou handlingu. `header\handling.page.zlib` je vstup pro sestavení této kopie. Nedávej ho do streamu a nepřepisuj jím původní archiv. **Veřejný ZIP neobsahuje registrační data, upravený runner ani soukromou kopii herních dat.**
+
+Po změně modelu exportuj všechny tři ZFT do nové složky. Pro tento profil je nutné znovu sestavit celý balíček a aktualizovat kontrolní součty v `report.json`. Pokud jen přepíšeš ZFT, spouštěč odmítne nesoulad. Nové ID vyžaduje i novou registraci.
+
+## 5. Jak ověřit a spustit připravený profil
+
+1. Při vypnuté hře otevři PowerShell v kořenové složce testovací instalace, vedle `Trials`. Spusť `.\Play-Raptor-Police.cmd --check`. Očekávej `Trial verified` a cesty pod `Trials\Raptor-01`. Spouštěč potřebuje místní Python a `trial_start.py`. Samotné CMD na jiném počítači nestačí.
+2. Spusť `.\Play-Raptor-Police.cmd` a načti testovací uloženou hru. Profil `Play-Vodka-Mods.cmd` Raptor neobsahuje.
+3. V Kerosene zadej `fordraptor`, případně zůstaň přibližně 70 sekund pěšky. Pomocný plugin `RaptorPolice.asi` zajistí automatický přesun k autu. Pokud už v něm sedíš, druhé auto nevytvoří.
+4. V `Trials\Raptor-01\bin\vise.log` ověř `initial stream scan: 9 stream asset(s)` a devět záznamů `stream:registered_addon` pro `fordraptor`. Pokud se auto neobjeví, zkontroluj také profil a registraci z kroku 4.
+
+U v13 log potvrdil načtení devíti souborů a obsazení ručně vyvolaného Raptoru. Chování skla a poškození vyžaduje samostatné testování.

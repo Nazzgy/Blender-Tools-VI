@@ -2,7 +2,9 @@
 
 [Česky](addon-auto-cs.md) · Windows x64 · offline story mode · title 1.0.2.1
 
-The goal is to spawn `fordraptor` as an independent car. **Export requires only the scene and Blender Tools VI.** Registration through stock VISE remains unverified.
+**Raptor Police v13 works as an independent vehicle in the Raptor-01 test profile.** VISE streams nine files and the local launcher sets up registration for `fordraptor`. This profile uses neither Vehicle Forge nor `addons.tsv`.
+
+**The public GitHub sample predates v13.** It contains the scene and three reference ZFTs. Stock VISE with this ZIP alone cannot register the car. Steps 1 and 2 cover template-free model export. If you already have the prepared v13 profile, skip to step 5.
 
 ## 1. Prepare the scene
 
@@ -22,32 +24,67 @@ D:\Cars\RaptorOut\fordraptor_mid.zft
 D:\Cars\RaptorOut\fordraptor.zft
 ```
 
-## 3. Registration requirements
+## 3. File layout in the v13 profile
 
-**Keep the files in the export folder for now.** There is no verified `mods` destination for this standalone car. Vehicle Forge runs a separate GLB compilation workflow and is unnecessary for this export.
+Close the game before making changes. For a clean installation, download [VISE 1.0.1](https://github.com/letilav0/VISE/releases/tag/v1.0.1), extract `VISE-Runner-Bundle-1.0.1-windows-x64.zip` and run `Install-VISE.cmd`. Select the folder containing the active `vodka.exe`. This sets up VISE. Skip installation on an already prepared profile.
 
-- The extension still needs to generate compatible `fordraptor_vehicleinfostr.zmt` and vehicle identity data. Independent `fordraptor_handlinginfo.zmt` is optional.
-- The runner must expose resources and registration data at startup. Adding a row to the menu index `addons.tsv` cannot register the car.
-- Once implemented, use **F4 / Insert → Vehicle Menu → Vehicle Spawner → Installed Add-ons → Check registration**. Look for `fordraptor registered` before **Spawn and enter**. Drive, steer, brake, exit, re-enter and check that a stock vehicle can coexist.
-
-## 4. Check standalone VISE
-
-Download [VISE 1.0.1](https://github.com/letilav0/VISE/releases/tag/v1.0.1). This checks plugin loading only. Raptor will not appear yet.
-
-Extract the entire `VISE-Runner-Bundle-1.0.1-windows-x64.zip` to a temporary directory. Run `Install-VISE.cmd`, select the folder containing the runner EXE and choose **VISE Menu**. Key paths relative to that EXE include the following.
+These are the relevant paths in the test installation. V13 uses the `Standalone-19` export and the `Independent-15` package. The contents of its `addon` folder belong directly under `bin\mods\stream\fordraptor\addon\`. Avoid a second nested `addon` folder.
 
 ```text
-D:\Runners\VODKA\
-  vodka.exe
-  xinput1_4.dll
-  vise.ini
-  plugins\vise-menu.asi
-  plugins\vise-vfs.asi
-  vise.log
+Trials\Raptor-01\
+  bin\
+    vodka.exe
+    xinput1_4.dll
+    vise_core.dll
+    vise.ini
+    vise-vfs.ini
+    profiles\1.0.2.1.json
+    profiles\natives.1.0.2.1.json
+    plugins\vise-vfs.asi
+    ViceHook.dll
+    plugins\Kerosene.asi
+    plugins\RaptorPolice.asi
+    mods\stream\fordraptor\addon\
+      fordraptor.zft
+      fordraptor_mid.zft
+      fordraptor_hi.zft
+      fordraptor_vehicleinfostr.zmt
+      fordraptor_handlinginfo.zmt
+      fordraptor_hullinfo.zmt
+      fordraptor_interior_bounds.zmt
+      fordraptor_batchlod.zdr
+      fordraptor_pickup_batchlod.zdr
+    overlay\
+  game\data.rpf
 ```
 
-Leave `mods\stream` untouched for `fordraptor`. After launch look for `matched target image: build='1.0.2.1'` and `loaded plugin 'vise-menu.asi'` in `vise.log`.
+The three ZFTs contain the model, collision and textures. A local packaging tool adds four ZMTs and two ZDRs. Keep Blender scenes, old files, scripts and `report.json` outside the stream directory.
 
-RPF9 Explorer's [Handling Editor](shared-workflow.md#explorer-modules) is planned. The 0.3.0 viewer is read-only.
+The v13 profile uses these [VISE VFS](https://github.com/letilav0/VISE/blob/v1.0.1/docs/vfs-modding-guide.md) settings in `bin\vise-vfs.ini`.
 
-[Studio](https://github.com/zexrox/vehicle-forge/blob/08246b9cc8b062ef3d542cd7403f879e65134fc0/docs/QUICK_START.md) · [Workspace](https://github.com/zexrox/vehicle-forge/blob/08246b9cc8b062ef3d542cd7403f879e65134fc0/docs/WORKSPACE.md) · [VISE 1.0.1](https://github.com/letilav0/VISE/blob/v1.0.1/docs/vehicle-addons.md) · [VFS](https://github.com/letilav0/VISE/blob/v1.0.1/docs/vfs-modding-guide.md)
+```ini
+[vfs]
+enabled = true
+mods_dir = mods
+enable_stream_overrides = true
+stream_dir = mods/stream
+log_first_hits = true
+allow_rpf_overrides = false
+```
+
+## 4. How the game recognizes the new ID
+
+The local launcher sets `BTVI_OVERLAY` to `bin\overlay`. Its 81 files cover four tables for build 1.0.2.1, namely `data/vehiclehandling`, `vehicles_cars_pickup`, `vehiclecontent` and `lights_and_vehicleinfo`. This depends on the specific runner. Standard `vise-vfs.ini` settings cannot enable it.
+
+The profile also uses a private copy of `game\data.rpf` with one modified handling page. `header\handling.page.zlib` is an input for building that copy. Keep it out of the stream folder and never overwrite the original archive with it. **The public ZIP excludes the registration data, custom runner and private game data.**
+
+After editing the model, export all three ZFTs to a fresh folder. Rebuild the package for this profile and regenerate the checksums in `report.json`. Replacing only the ZFTs causes the launcher to reject the mismatched files. Changing the ID also requires new registration data.
+
+## 5. Check and launch a prepared profile
+
+1. With the game closed, open PowerShell in the test installation root alongside `Trials`. Run `.\Play-Raptor-Police.cmd --check`. Look for `Trial verified` and paths under `Trials\Raptor-01`. The launcher depends on a local Python installation and `trial_start.py`. Copying the CMD alone to another PC will fail.
+2. Run `.\Play-Raptor-Police.cmd` and load the test save. The separate `Play-Vodka-Mods.cmd` profile excludes the Raptor.
+3. Enter `fordraptor` in Kerosene or stay on foot for about 70 seconds. The `RaptorPolice.asi` helper handles automatic transfer to the vehicle. It skips spawning a duplicate if you are already in the Raptor.
+4. Check `Trials\Raptor-01\bin\vise.log` for `initial stream scan: 9 stream asset(s)` and nine `stream:registered_addon` entries for `fordraptor`. If the car is missing, also check the profile and registration in step 4.
+
+The v13 log confirmed nine streamed assets and an occupied manually spawned Raptor. Glass and damage behaviour require separate testing.

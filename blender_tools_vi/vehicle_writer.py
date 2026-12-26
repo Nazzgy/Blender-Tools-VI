@@ -1,4 +1,4 @@
-"""Template-based RSC8 vehicle writer. Rebuild only rendering data, in memory."""
+"""Write loose RSC8 vehicle fragments from a scene or a compatible template."""
 
 import re
 import struct
@@ -24,10 +24,13 @@ def check_id(stem):
 
 def check_target(source, dest, stem):
     check_id(stem)
-    require(
-        not dest.exists() and not dest.resolve().is_relative_to(source.resolve()),
-        "Choose a new export folder outside the source directory",
-    )
+    require(dest.parent.is_dir(), "Create the parent folder before exporting")
+    require(not dest.exists(), "Choose a new export folder")
+    if source is not None:
+        require(
+            not dest.resolve().is_relative_to(source.resolve()),
+            "Choose a new export folder outside the source directory",
+        )
 
 
 def resource_bytes(virtual, physical, version):
@@ -78,7 +81,7 @@ def seal_section(section):
 
 def finish_vehicle(virtual, physical, version):
     info = Resource(virtual, len(virtual)).ptr(8)
-    require(virtual[info + 8 : info + 10] == b"\x02\x02", "Expected a two-block vehicle template")
+    require(virtual[info + 8 : info + 10] == b"\x02\x02", "Expected two blocks per vehicle section")
     for section in (virtual, physical):
         used = len(section)
         seal_section(section)
@@ -596,7 +599,7 @@ def draw_lists(src, v, phy, levels, chassis=None):
     return checks
 
 
-def verify(r, specs, images, levels, checks):
+def verify(r, specs, images, levels, checks, grid=None, stats=None):
     verify_blocks(r, len(levels))
     o = r.ptr(24)
     size = len(r.skeleton(o))
@@ -644,7 +647,17 @@ def verify(r, specs, images, levels, checks):
             i == slot and sh == shader and len(f) == count and np.all(c[20][:, 0] == bone),
             "LOD, index or rigid bone mismatch",
         )
-        check_deformation(deformation_records(r, g), v, bone)
+        records = deformation_records(r, g)
+        bound = grid is not None and bone in grid.body
+        if bound:
+            error = grid.check(records, v)
+        else:
+            check_deformation(records, v, bone)
+        if stats is not None:
+            key = "cell_vertices" if bound else "rigid_vertices"
+            stats[key] = stats.get(key, 0) + len(v)
+            if bound:
+                stats["max_error_m"] = max(stats.get("max_error_m", 0), error)
         src = refs[i, (sh, bone)][start : start + count]
         actual = v[f].astype(float)
         require(np.max(np.abs(actual - src[:, :, :3])) <= 0.0002, "Position mismatch")
@@ -693,6 +706,28 @@ def rename(v, r, old, new):
         for field in links:
             link(v, field, dest)
         v[pos : pos + len(old) + len(end)] = bytes(len(old) + len(end))
+
+
+def build_fresh(stem, suffix, specs, images, levels, chassis, grid=None):
+    """Experimental authored vehicle. No reference vehicle, game files or fallback."""
+    from . import vehicle_fragment, vehicle_mesh, vehicle_surfaces
+
+    check_id(stem)
+    require(suffix in dict(BODIES) and len(levels) == len(dict(BODIES)[suffix]), "Wrong vehicle LODs")
+    require(chassis is not None, "A template-free export requires a scene rig and collision")
+    require(specs and all(levels), "Each LOD needs geometry and materials")
+    for level in levels:
+        for shader, bone in level:
+            require(0 <= shader < len(specs), "Unknown material index")
+            require(0 <= bone < len(chassis.joints), "Unknown joint index")
+    v = vehicle_fragment.create(stem, suffix, chassis)
+    if grid is not None and suffix == ".zft":
+        grid.write(v, chassis)
+    phy = bytearray()
+    vehicle_surfaces.write(v, phy, specs, images)
+    checks = vehicle_mesh.draw_lists(v, phy, levels, chassis, grid)
+    vehicle_fragment.draw_masks(v, levels)
+    return finish_vehicle(v, phy, 0x1F62), checks
 
 
 def build(template, high, specs, images, levels, names=None, chassis=None):

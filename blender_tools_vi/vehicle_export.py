@@ -112,26 +112,66 @@ def collect(settings, levels, bones, validate_only=False):
 
 
 def paths(settings):
-    require(settings.source and settings.output, "Select the template and a new export folder")
-    src = Path(bpy.path.abspath(settings.source)).resolve(strict=True)
+    require(settings.output, "Choose a new export folder")
+    if settings.template_free:
+        require(settings.authored, "Enable the authored rig and collision for template-free export")
+        src = None
+    else:
+        require(settings.source, "Select the template folder")
+        src = Path(bpy.path.abspath(settings.source)).resolve(strict=True)
     dst = Path(bpy.path.abspath(settings.output)).resolve()
     writer.check_target(src, dst, settings.stem)
     return src, dst
+
+
+def scene_grid(settings, chassis, collections):
+    """Fit once to the complete body. Never choose a different cage per LOD."""
+    from .vehicle_damage import Grid
+
+    boxes = []
+    for collection in collections:
+        for obj in collection:
+            if chassis.joints[bone_id(obj, chassis.ids)].name not in Grid.body_names:
+                continue
+            matrix = np.asarray(obj.matrix_world)
+            xyz = fetch(obj.data.vertices, "co", 3) @ matrix[:3, :3].T + matrix[:3, 3]
+            require(len(xyz), f"Empty body mesh {obj.name}")
+            boxes.append(np.stack([xyz.min(0), xyz.max(0)]))
+    require(boxes, "Assign a body mesh to bodyshell or chassis for deformation")
+    return Grid(chassis, writer.union(boxes) + np.asarray(settings.offset))
 
 
 def run(settings, validate_only=False):
     require(bpy.context.mode == "OBJECT", "Switch to Object Mode")
     require(bpy.context.scene.unit_settings.scale_length == 1, "Use a one-metre unit scale")
     src, dst = paths(settings)
+    armature = settings.armature if settings.authored else None
+    if armature is None or armature.data.pose_position == "REST":
+        return _export_rest(settings, validate_only, src, dst)
+    # Bone-parented collision objects follow the visible pose. Evaluate them
+    # in the same rest frame as the mesh and restore the user's pose on error.
+    data = armature.data
+    saved = data.pose_position
+    try:
+        data.pose_position = "REST"
+        bpy.context.view_layer.update()
+        return _export_rest(settings, validate_only, src, dst)
+    finally:
+        data.pose_position = saved
+        bpy.context.view_layer.update()
+
+
+def _export_rest(settings, validate_only, src, dst):
     stem = settings.stem
-    source_id = settings.template_id or stem
-    writer.check_id(source_id)
     files = [stem + x for x, _ in writer.BODIES]
-    for suffix, _ in writer.BODIES:
-        f = source_id + suffix
-        require((src / f).is_file() and (src / f).resolve().parent == src, f"Missing template file {f}")
-    high = writer.read_resource((src / (source_id + "_hi.zft")).read_bytes())
-    template_bones = [b[0] for b in high.skeleton(high.ptr(24))]
+    if src is not None:
+        source_id = settings.template_id or stem
+        writer.check_id(source_id)
+        for suffix, _ in writer.BODIES:
+            f = source_id + suffix
+            require((src / f).is_file() and (src / f).resolve().parent == src, f"Missing template file {f}")
+        high = writer.read_resource((src / (source_id + "_hi.zft")).read_bytes())
+        template_bones = [b[0] for b in high.skeleton(high.ptr(24))]
     chassis = None
     if settings.authored:
         from .rig_ui import capture
@@ -142,6 +182,7 @@ def run(settings, validate_only=False):
     require("bodyshell" in bones, "Missing bodyshell bone")
     report = dict(
         model=stem,
+        template_free=src is None,
         levels={},
         files={},
         materials={},
@@ -153,8 +194,11 @@ def run(settings, validate_only=False):
             "No game or archive files were installed.",
         ],
     )
+    grid = None
     collections = [layer_objects(settings, x) for x in ("High", "Mid", "Low", "Base")]
     if chassis:
+        from .vehicle_clearance import audit
+
         require(
             not set(sum(collections, [])).intersection(settings.bounds.all_objects),
             "Keep collision objects outside render collections",
@@ -163,29 +207,61 @@ def run(settings, validate_only=False):
         report["collision"] = [
             dict(name=c.name, bone=c.bone, mass=c.mass, kind=c.kind) for c in chassis.shapes
         ]
+        report["wheel_clearance"] = audit(chassis)
+        if settings.check_wheel_travel:
+            from .vehicle_travel import sweep
+
+            report["wheel_travel"] = dict(
+                steer_limit_deg=float(np.degrees(settings.steer_limit)),
+                compression_m=settings.bump_travel,
+                droop_m=settings.droop_travel,
+                wheels=sweep(chassis, settings.steer_limit, settings.bump_travel, settings.droop_travel),
+            )
+            report["notes"].append(
+                "Wheel travel checks front steering and vertical displacement against other owners' boxes. "
+                "The test limits belong to this scene and do not set handling or suspension in the game."
+            )
+    if src is None:
+        report["notes"].append(
+            "Experimental offline export. GPU rendering, suspension and gameplay are unverified."
+        )
+        if settings.damage_grid:
+            grid = scene_grid(settings, chassis, collections)
+            report["damage_grid"] = grid.describe(chassis)
+            report["notes"].append(
+                "The single Base cage drives body vertices only. Movable panels and wheels remain rigid. "
+                "Impact response, distance samples and solver tuning are experimental."
+            )
     require(len(set(sum(collections, []))) == sum(map(len, collections)), "LOD collections overlap")
     with tempfile.TemporaryDirectory(prefix=".btvi-", dir=dst.parent) as temp:
         stage = Path(temp)
         for suffix, levels in writer.BODIES:
             f = stem + suffix
-            template = (src / (source_id + suffix)).read_bytes()
-            r = writer.read_resource(template)
-            require(
-                [b[0] for b in r.skeleton(r.ptr(24))] == template_bones, f"{f}: inconsistent skeleton"
-            )
-            labels = (source_id + suffix[:-4], stem + suffix[:-4])
-            writer.identity(r, labels[0])
+            template = r = None
+            label = stem + suffix[:-4]
+            if src is not None:
+                template = (src / (source_id + suffix)).read_bytes()
+                r = writer.read_resource(template)
+                require(
+                    [b[0] for b in r.skeleton(r.ptr(24))] == template_bones, f"{f}: inconsistent skeleton"
+                )
+                labels = (source_id + suffix[:-4], label)
+                writer.identity(r, labels[0])
             groups, plans, counts = collect(
                 settings, levels, {b: i for i, b in enumerate(bones)}, validate_only
             )
             report["levels"].update(counts)
             report["materials"][f] = []
-            available = {**writer.shader_sources(high), **writer.shader_sources(r)}
+            available = (
+                None if src is None else {**writer.shader_sources(high), **writer.shader_sources(r)}
+            )
             for i, plan in enumerate(plans):
                 _, effect, bucket = sp.PRESETS[plan.preset]
                 key = (sp.joaat(effect), bucket)
                 require(
-                    key in available or (effect == "standard_vehicle" and (key[0], 3) in available),
+                    available is None
+                    or key in available
+                    or (effect == "standard_vehicle" and (key[0], 3) in available),
                     f"{f}: missing {effect} in template",
                 )
                 report["materials"][f].append(
@@ -220,14 +296,20 @@ def run(settings, validate_only=False):
                 k: dict(width=a, height=b, format=c, mips=d, bytes=len(raw))
                 for k, (a, b, c, d, raw) in pool.encoded.items()
             }
-            blob, checks = writer.build(template, high, specs, pool.encoded, groups, labels, chassis)
+            if src is None:
+                blob, checks = writer.build_fresh(stem, suffix, specs, pool.encoded, groups, chassis, grid)
+            else:
+                blob, checks = writer.build(template, high, specs, pool.encoded, groups, labels, chassis)
             (stage / f).write_bytes(blob)
             del blob
             result = writer.read_resource((stage / f).read_bytes())
-            writer.identity(result, labels[1])
+            writer.identity(result, label)
             if chassis:
-                chassis.verify(result)
-            total = writer.verify(result, specs, pool.encoded, groups, checks)
+                chassis.verify(result, grid if suffix == ".zft" else None)
+            stats = {} if grid is not None else None
+            total = writer.verify(result, specs, pool.encoded, groups, checks, grid, stats)
+            if stats is not None:
+                report["damage_grid"].setdefault("files", {})[f] = stats
             require(total == sum(counts.values()), "Lost triangles")
             print(
                 "BTVI verified",

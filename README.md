@@ -33,7 +33,9 @@ alone. [Full changelog](CHANGELOG.md)
   Automatic mesh binding and general weighted skin export remain open.
 - **Validation and file support.** Check Inputs covers the current vehicle workflow.
   The full Model Validator and native import and export across all eight model types
-  are planned. Export requires compatible vehicle templates. PC compatibility is unverified.
+  are planned. Release 0.13.1 requires compatible vehicle templates. The development
+  build also supports [template-free offline export](#template-free-offline-export).
+  PC compatibility is unverified.
 
 Re-export all four LODs if you are upgrading from before 0.12.3. That release
 corrected deformation records that could stretch moving panels. Installing the
@@ -212,7 +214,7 @@ keeps the node graph and applies a preset to an independent material in the acti
 Select the shader, set the images and channels, then check the material in Material Preview.
 The Principled preview approximates the in-game effect.
 
-**Vehicle Export** is experimental. It requires a compatible unpacked RSC8 car
+**Vehicle Export** is experimental. The default mode requires a compatible unpacked RSC8 car
 template and four editable collections. Set the source Template ID, the output Vehicle ID, the three-file
 template directory, High, Mid, Low, Base and the origin offset in metres. Choose a
 new folder under an existing parent. Use **Check Inputs** and **Export Vehicle**.
@@ -275,11 +277,77 @@ Panel hinges, helper chains and collision proxies are hidden initially and stay 
    at least one collider on `chassis`. Use multiple boxes for compound shapes.
 4. Run **Check Inputs** and **Export Vehicle**. The authoring mode writes a new
    hierarchy, rest and inverse matrices, name lookup tables, physical children,
-   transforms, inertia and collision BVH for each ZFT. It still needs a compatible
-   vehicle shell and shader definitions. It does not generate suspension
-   constraints, damage, window breakage, multibone weights or vehicle registration.
+   transforms, inertia and collision BVH for each ZFT. In template mode the
+   source supplies the vehicle shell and shader definitions. The writer does not generate suspension
+   constraints, breakable glass, multibone weights or vehicle registration.
    The authored layout is experimental. Keep its files separate from a known
    working profile until tested. Disable the option to retain template physics.
+
+### Template-free offline export
+
+The development build can create a vehicle from scene data alone.
+Choose **Basic** or use an original armature and collision collection. In
+**Vehicle Export**, enable **Build without a template** and **Export authored rig
+and collision**. Choose the armature, collision collection, four LOD collections,
+vehicle ID and a new output folder. Run **Check Inputs** and **Export Vehicle**.
+The source directory and template ID are ignored in this mode.
+
+**Check Inputs** reports the nearest box and signed clearance for each authored
+tyre disc. A negative value means overlap in the rest pose. Check the wheel
+pivot as well. Suspension travel and steering can reduce the measured gap.
+For a pickup, build the bed floor around the rear wheel tubs. A single full-width
+box can pass through both tyres even when its top matches the visible floor.
+
+#### Steering and wheel travel
+
+The development build adds **Steering and suspension controls** to **New Vehicle Rig → Basic**.
+This option creates front steering pivots, independent front travel controls,
+a common rear carrier, camber joints and four drive markers. Bind a rolling
+tyre to `wheel_lf` and its brake caliper to `hub_lf`, for example. Both follow
+steering and compression. Only the tyre follows wheel spin. Keep the steering
+axis vertical for this preview. The initial axis passes through the wheel
+centre. Move `wheel_turn_lf` or `wheel_turn_rf` in Edit Mode to adjust it.
+
+In **Vehicle Export**, enable **Check steering and suspension**. Set the steering
+limit for each front wheel, compression and droop. **Preview Wheel Travel** poses
+the bound meshes until you close the dialog. **Check Inputs** reports the closest
+box, angle and height for each tyre. It checks the full intervals, including
+intermediate poses. The export report includes a conservative lower bound and
+flags possible contact even if the nearest sampled pose has a small positive gap.
+
+The test uses finite tyre cylinders, stationary boxes and vertical wheel travel.
+It does not check the visible mesh, other tyres, body roll or mechanical linkages.
+The limits are scene settings for the preview and checks. They do not set game
+handling, spring rates or damping.
+
+#### Deformation grid
+
+Blender writes three loose ZFTs and reads back geometry, material bindings,
+embedded images, bone hierarchy, physical properties and the collision tree.
+Each material uses its complete effect layout. Repeated images share one
+encoded payload, but every sampler owns a separate handle and name record.
+The loader updates those references in place when it loads a fragment.
+Changing a rig invalidates old deformation bindings. The default rigid export
+discards them. Enable **Body deformation grid** to generate one experimental
+cage for the authored chassis and body shell. Base owns the cage. Vertex
+records in every LOD reference it, while moving panels and wheels keep their
+direct joint bindings. Export the entire set together after each edit.
+
+To check a folder with Python and NumPy, run
+`python tools/check_vehicle_deformation.py <folder> <vehicle_id>`.
+The tool reads the serialized Base grid and reconstructs the body vertices
+of each tier. It also moves the front nodes by 50 mm in memory to measure
+how far the body, engine and tank markers follow them. This tests geometric
+interpolation only.
+
+**Use a separate test profile.** One independently registered pickup on build
+1.0.2.1 spawned with the expected model ID and accepted the player in the
+driver seat. The test used additional registration tables and sidecars outside
+Blender. The three ZFTs alone do not install a vehicle. This test did not
+validate handling, impacts, suspension, all materials or other vehicle types.
+The six impact regions, compression curves, box distance samples and solver
+coefficients remain experimental. The writer distributes authored mass evenly
+across the grid. Several resource flags and shader fields remain unknown.
 
 ## Build and test
 
@@ -290,6 +358,15 @@ Python 3.11+ and Blender 4.5 LTS. Alternatively, zip the **contents** of
 ```powershell
 python -m unittest discover -s tests
 python tools/build.py
+```
+
+The development branch also has two Blender checks that need no game files.
+The first exercises a complete four-level export from synthetic scene data.
+The second checks wheel controls, preview limits and pose restoration.
+
+```powershell
+blender --background --factory-startup --python-exit-code 1 --python tests/standalone_smoke.py
+blender --background --factory-startup --python-exit-code 1 --python tests/wheel_preview_smoke.py
 ```
 
 To reproduce the **-with-names** release, download the

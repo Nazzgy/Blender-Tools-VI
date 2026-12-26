@@ -355,12 +355,16 @@ class Chassis:
             struct.pack_into("<h", v, parents + 2 * i, j.parent)
             matrix(v, inv + i * 64, np.linalg.inv(j.world))
             matrix(v, local + i * 64, m, (0, 0x40800000, 0xC0400000, h))
-        # Discard stale template links before writing the new rig's local limits.
-        for at in (o + 144, 56, 240, 248):
+        # A Base deformation cage indexes both the old skeleton and individual
+        # collider vertices. Rigid output cannot reuse those bindings.
+        for at in (o + 144, 56, 160, 240, 248):
             struct.pack_into("<Q", v, at, 0)
         limited = [j for j in self.joints if j.limits is not None]
         if limited:
-            header = alloc(v, 80)
+            # The translation field ends at +72. The loader still visits an
+            # optional array pointer at +80 and a 16-byte name at +88. Keep
+            # the full aligned joint header separate from the first angles.
+            header = alloc(v, 112)
             link(v, o + 144, header)
             struct.pack_into("<I", v, header + 16, 1)
             struct.pack_into("<II", v, header + 40, len(limited), len(limited))
@@ -381,7 +385,8 @@ class Chassis:
 
     def write(self, v):
         r = Resource(v, len(v))
-        o, arch, original = r.ptr(24), r.ptr(16), r.ptr(32)
+        o, arch = r.ptr(24), r.ptr(16)
+        original = r.ptr(32) if r.u(32, "Q") else None
         self.skeleton(v, o)
         groups = list(self.groups)
         ng, n = len(groups), len(self.shapes)
@@ -390,7 +395,8 @@ class Chassis:
         link(v, 32, structure)
         link(v, 40, children)
         struct.pack_into("<HH", v, 52, ng, n)
-        # New rigid groups use the car class's default tuning, with fresh ranges.
+        # A fresh rigid fragment has no validated breakage parameters. Keep
+        # those lanes zero unless an existing profile supplies class tuning.
         cursor = 0
         for i, k in enumerate(groups):
             pos = structure + i * 112
@@ -410,7 +416,8 @@ class Chassis:
                 stop,
                 stop,
             )
-            v[pos + 34 : pos + 112] = v[original + 34 : original + 112]
+            if original is not None:
+                v[pos + 34 : pos + 112] = v[original + 34 : original + 112]
             struct.pack_into("<H", v, pos + 104, i)
             cursor = stop
         comp = alloc(v, 176)
@@ -428,6 +435,7 @@ class Chassis:
         link(v, comp + 144, lookup)
         bounds = []
         tensors = []
+        volumes = []
         for i, c in enumerate(self.shapes):
             a = children + i * 80
             bone = self.joints[self.ids[c.bone]]
@@ -435,6 +443,7 @@ class Chassis:
             b = alloc(v, 128)
             bounds.append(b)
             moments, volume, radius, margin = physical(c)
+            volumes.append(volume)
             struct.pack_into("<4f3f", v, a, *quat(local), *local[:3, 3])
             struct.pack_into("<4f", v, a + 32, *(moments * c.mass), c.mass)
             link(v, a + 48, b)
@@ -445,7 +454,8 @@ class Chassis:
             struct.pack_into("<4f", v, b + 96, *moments, volume)
             matrix(v, xforms + i * 64, c.world, (0, 0x40800000, 0xC0400000, joaat("chassis")))
             rot = c.world[:3, :3]
-            tensors.append((rot**2) @ (moments if c.kind == 3 else moments[[1, 0, 2]]))
+            # The stored tyre diagonal is already in native lane order.
+            tensors.append((rot**2) @ moments)
         link(v, comp + 112, alloc(v, pointers(bounds)))
         l, h, centre, step, nodes = build_bvh(self.boxes)
         mass = sum(c.mass for c in self.shapes)
@@ -459,7 +469,7 @@ class Chassis:
         struct.pack_into("<3ff3fI", v, comp + 32, *h, float(step.sum() / 3), *l, 2)
         struct.pack_into("<3f", v, comp + 64, *centre)
         struct.pack_into("<3f", v, comp + 80, *cg)
-        struct.pack_into("<4f", v, comp + 96, *(inertia / mass), np.prod(h - l))
+        struct.pack_into("<4f", v, comp + 96, *(inertia / mass), math.fsum(volumes))
         struct.pack_into("<3fI", v, 96, *cg, joaat("chassis") - 1)
         struct.pack_into("<4f4f", v, arch + 64, *inertia, mass, *(1 / inertia), 1 / mass)
         bvh = alloc(v, 112)
@@ -471,8 +481,12 @@ class Chassis:
         struct.pack_into("<II", v, bvh + 88, len(nodes), len(nodes))
         self.verify(Resource(v, len(v)))
 
-    def verify(self, r):
+    def verify(self, r, grid=None):
         p, u = r.ptr, r.u
+        if grid is None:
+            require(not u(160, "Q"), "Stale deformation bindings on authored rigid fragment")
+        else:
+            grid.verify(r, self)
         o = p(24)
         sk = p(o + 24)
         bones = r.skeleton(o)
@@ -488,6 +502,13 @@ class Chassis:
         require(actual == set(self.keys), "Invalid bone hash table")
         limits = rotations(r, o)
         expected = {joaat(j.name): j.limits for j in self.joints if j.limits is not None}
+        if expected:
+            header = p(o + 144)
+            require(
+                p(header + 48) >= header + 112
+                and not any(r.data[header + 72 : header + 104]),
+                "Rotation data overlaps joint header or reserved links",
+            )
         require(
             limits.keys() == expected.keys()
             and all(np.allclose(limits[k], v) for k, v in expected.items()),
@@ -515,14 +536,38 @@ class Chassis:
                 and np.allclose(w @ unpack_matrix(r, p(sk + 48) + 64 * i), np.eye(4), atol=0.0001),
                 "Invalid rest pose",
             )
-        comp = p(p(16) + 32)
+        arch = p(16)
+        comp = p(arch + 32)
         require(u(p(32) + 16, "H") == 0 and u(p(32) + 8) == joaat("chassis"), "Invalid chassis group")
         require(u(54, "H") == u(comp + 152, "H") == len(self.shapes), "Child count mismatch")
+        # Reconstruct the aggregate from the serialized children, independently
+        # of the padded BVH bounds. Authored boxes and discs are centred locally.
+        masses = [u(p(40) + i * 80 + 44, "f") for i in range(len(self.shapes))]
+        mass = math.fsum(masses)
+        require(math.isfinite(mass) and mass > 0, "Invalid collision mass")
+        centres = [r.array(p(comp + 120) + i * 64 + 48, "f", 3).astype(float) for i in range(len(masses))]
+        cg = np.average(centres, axis=0, weights=masses)
+        inertia = np.zeros(3)
+        volumes = []
         for i, c in enumerate(self.shapes):
             a = p(40) + i * 80
             b = p(a + 48)
             group = p(32) + u(a + 72, "H") * 112
             x = unpack_matrix(r, p(comp + 120) + i * 64)
+            moments, volume, radius, margin = physical(c)
+            diagonal = r.array(a + 32, "f", 3).astype(float)
+            require(
+                np.allclose(r.array(b + 96, "f", 4), [*moments, volume], atol=0)
+                and np.isclose(u(b + 20, "f"), radius, atol=0)
+                and np.isclose(u(b + 44, "f"), margin, atol=0)
+                and np.allclose(diagonal, moments * c.mass, atol=0),
+                f"Invalid bound physics: {c.name}",
+            )
+            volumes.append(u(b + 108, "f"))
+            rot = x[:3, :3]
+            offset = x[:3, 3] - cg
+            inertia += np.diag(rot @ np.diag(diagonal) @ rot.T)
+            inertia += masses[i] * (np.dot(offset, offset) - offset**2)
             require(
                 u(group + 16, "H") == self.ids[c.bone]
                 and u(group + 26, "H") <= i < u(group + 28, "H")
@@ -534,6 +579,14 @@ class Chassis:
                 and np.isclose(u(a + 44, "f"), c.mass),
                 "Invalid shape or binding",
             )
+        require(
+            np.all(inertia > 0)
+            and np.allclose(r.array(comp + 80, "f", 3), cg, atol=1e-5)
+            and np.allclose(r.array(comp + 96, "f", 4), [*(inertia / mass), math.fsum(volumes)], atol=0)
+            and np.allclose(r.array(arch + 64, "f", 4), [*inertia, mass], atol=0)
+            and np.allclose(r.array(arch + 80, "f", 4), [*(1 / inertia), 1 / mass], atol=0),
+            "Invalid composite physics",
+        )
         bvh = p(comp + 160)
         # A recursive closure outlives this call. Never pin the growable ZFT buffer.
         entries = r.array(p(bvh + 80), "h", 8 * u(bvh + 88)).copy().reshape(-1, 8)

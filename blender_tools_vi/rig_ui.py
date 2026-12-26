@@ -364,6 +364,50 @@ def reset_family(self, context):
     reset_layout(self, context)
 
 
+def wheel_helpers(data):
+    """Give four independent tyres non-spinning hubs and centred steering axes.
+
+    Called in Edit Mode for the dimension-only chassis. Rest transforms of
+    existing wheels stay unchanged. These controls don't prescribe spring rates.
+    """
+    bones = data.edit_bones
+    body = bones["chassis"]
+    corners = ("lf", "rf", "lr", "rr")
+    wheels = {s: bones["wheel_" + s] for s in corners}
+    require(all(b.parent == body and not b.use_connect for b in wheels.values()),
+            "Expected four independent chassis wheels")
+    require(not any(k.startswith(("suspension_", "camber_", "hub_", "wheel_turn_")) for k in bones.keys()),
+            "Rig already has wheel controls")
+
+    def helper(name, pos, parent, length=.12):
+        bone = bones.new(name)
+        bone.head = pos
+        bone.tail = Vector(pos) + Vector((0, length, 0))
+        bone.parent = parent
+        return bone
+
+    rear = helper("suspension_r", (wheels["lr"].head + wheels["rr"].head) / 2, body)
+    rear["vi_vertical_travel"] = True
+    for suffix, wheel in wheels.items():
+        pivot = wheel.head.copy()
+        if suffix.endswith("f"):
+            carrier = helper("suspension_" + suffix, pivot, body, .24)
+            carrier["vi_vertical_travel"] = True
+            upright = helper("wheel_turn_" + suffix, pivot, carrier, .21)
+        else:
+            carrier = upright = rear
+        camber = helper("camber_" + suffix, pivot, upright, .15)
+        hub = helper("hub_" + suffix, pivot, camber, .09)
+        wheel.parent = camber
+        name = wheel.name + "_drive"
+        drive = bones.get(name) or helper(name, pivot, carrier)
+        drive.parent = carrier
+        for bone in (drive, wheel):
+            bone["vi_metadata"] = 7
+        for bone in (hub, camber):
+            bone["vi_flags"] = 0xC007
+
+
 class BTVI_OT_new_rig(bpy.types.Operator):
     bl_idname = "btvi.new_rig"
     bl_label = "New Vehicle Rig"
@@ -380,6 +424,11 @@ class BTVI_OT_new_rig(bpy.types.Operator):
     )
     exhaust_side: EnumProperty(name="Exhaust", items=side_items)
     advanced: BoolProperty(name="Panel and dimension options", default=False)
+    wheel_controls: BoolProperty(
+        name="Steering and suspension controls",
+        description="Add front steering pivots, four hubs, camber and drive markers, and rear axle travel",
+        default=False,
+    )
     game: StringProperty(
         name="Game or ZFT folder",
         subtype="DIR_PATH",
@@ -436,6 +485,7 @@ class BTVI_OT_new_rig(bpy.types.Operator):
             row.alert = self.passengers > 3
             row.prop(self, "passengers", text="Passengers (0–3)")
             ui.prop(self, "exhaust_side")
+            ui.prop(self, "wheel_controls")
             for key in ("wheelbase", "track"):
                 ui.prop(self, key)
             ui.prop(self, "advanced", text="Body and tyre dimensions")
@@ -522,6 +572,19 @@ class BTVI_OT_new_rig(bpy.types.Operator):
         ):
             self.report({"ERROR"}, "Check wheelbase, track, tyre dimensions and roof height")
             return {"CANCELLED"}
+        # Make room for the entire rotating disc at the axle. Its maximum
+        # lateral extent can occur before full lock.
+        reach = self.tyre * .5
+        top = self.radius * 2 + .035
+        if self.wheel_controls:
+            angle = min(cfg.steer_limit, math.atan2(self.radius, reach))
+            reach = reach * math.cos(angle) + self.radius * math.sin(angle)
+            top += cfg.bump_travel
+        frame_width = min(self.width, self.track - 2*reach - .06)
+        sill = max(self.height * .65, top + .04)
+        if frame_width <= .01 or sill + .01 >= self.height:
+            self.report({"ERROR"}, "Increase track or roof height, or reduce steering and travel")
+            return {"CANCELLED"}
         data = bpy.data.armatures.new("VI | Vehicle")
         ob = bpy.data.objects.new("VI | Vehicle", data)
         context.scene.collection.objects.link(ob)
@@ -567,6 +630,8 @@ class BTVI_OT_new_rig(bpy.types.Operator):
                     root,
                 )
             bone("steeringwheel", (-self.width * 0.21, 0.12 * self.length, self.height * 0.65), root)
+            if self.wheel_controls:
+                wheel_helpers(data)
         finally:
             bpy.ops.object.mode_set(mode="OBJECT")
         cfg.armature = ob
@@ -575,9 +640,6 @@ class BTVI_OT_new_rig(bpy.types.Operator):
         floor = self.radius * 0.58
         # A full-width floor through the wheel discs clips the tyres. Put the
         # lower frame between the wheels and the full-width box above them.
-        top = self.radius * 2 + 0.035
-        sill = max(self.height * 0.65, top + 0.04)
-        frame_width = min(self.width, self.track - self.tyre - 0.06)
         shape(
             col,
             "BOX",
@@ -606,7 +668,14 @@ class BTVI_OT_new_rig(bpy.types.Operator):
             280,
         )
         for k, pos in wheels.items():
-            shape(col, "DISC", "VI_" + k, k, pos, (self.tyre * 0.5, self.radius, self.radius), 22)
+            tyre = shape(col, "DISC", "VI_" + k, k, pos, (self.tyre * 0.5, self.radius, self.radius), 22)
+            if self.wheel_controls:
+                tyre.parent = ob
+                tyre.parent_type = "BONE"
+                tyre.parent_bone = k
+                b = data.bones[k]
+                tyre.matrix_parent_inverse = (b.matrix_local @ Matrix.Translation((0, b.length, 0))).inverted()
+        cfg.check_wheel_travel = self.wheel_controls
         finish_rig(context, cfg, ob, col)
         self.report({"INFO"}, "New rest rig and editable collision collection created")
         return {"FINISHED"}
@@ -659,31 +728,31 @@ class BTVI_PT_vehicle_rig(bpy.types.Panel):
 
     def draw(self, context):
         cfg = context.scene.btvi_export
-        l = self.layout
-        l.operator("btvi.new_rig", icon="ARMATURE_DATA")
-        l.prop(cfg, "authored")
+        layout = self.layout
+        layout.operator("btvi.new_rig", icon="ARMATURE_DATA")
+        layout.prop(cfg, "authored")
         if not cfg.authored:
             return
-        l.prop(cfg, "armature")
+        layout.prop(cfg, "armature")
         if cfg.armature and cfg.armature.type == "ARMATURE" and cfg.armature.get("vi_marker_rig"):
-            draw_markers(l, context, cfg.armature)
-        l.prop(cfg, "bounds")
+            draw_markers(layout, context, cfg.armature)
+        layout.prop(cfg, "bounds")
         if cfg.bounds:
             layer = context.view_layer.layer_collection.children.get(cfg.bounds.name)
             if layer:
-                l.prop(layer, "hide_viewport", text="Show collision", invert_checkbox=True)
-        row = l.row(align=True)
+                layout.prop(layer, "hide_viewport", text="Show collision", invert_checkbox=True)
+        row = layout.row(align=True)
         for kind, name in [("BOX", "Box"), ("DISC", "Tyre disc")]:
             row.operator("btvi.new_shape", text=name, icon="ADD").kind = kind
         obj = context.object
         if obj:
             if cfg.armature and cfg.armature.type == "ARMATURE":
-                l.prop_search(obj, "btvi_joint", cfg.armature.data, "bones", text="Rigid bone")
+                layout.prop_search(obj, "btvi_joint", cfg.armature.data, "bones", text="Rigid bone")
             if obj.type == "MESH" and cfg.bounds and obj.name in cfg.bounds.all_objects:
-                l.prop(obj, "btvi_shape")
-                l.prop(obj, "btvi_mass")
-                l.label(text="Local bounding box · X is the axle")
-        l.label(text="Experimental · no suspension solver", icon="INFO")
+                layout.prop(obj, "btvi_shape")
+                layout.prop(obj, "btvi_mass")
+                layout.label(text="Local bounding box · X is the axle")
+        layout.label(text="Experimental · no suspension solver", icon="INFO")
 
 
 classes = (BTVI_OT_new_rig, BTVI_OT_edit_marker, BTVI_OT_new_shape, BTVI_PT_vehicle_rig)

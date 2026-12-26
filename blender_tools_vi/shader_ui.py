@@ -1,6 +1,7 @@
-"""Blender material tools for the template-based vehicle exporter."""
+"""Blender material and validation controls for vehicle export."""
 
 import json
+import math
 import traceback
 import bpy
 from bpy.props import (
@@ -15,7 +16,7 @@ from bpy.props import (
 
 from . import shader_plan as sp
 from . import vehicle_export
-from . import rig_ui
+from . import rig_ui, wheel_preview
 
 ITEMS = [
     (key, title, f"{name}.sps / draw bucket {bucket}")
@@ -45,6 +46,35 @@ class BTVI_Surface(bpy.types.PropertyGroup):
 
 
 class BTVI_Package(bpy.types.PropertyGroup):
+    template_free: BoolProperty(
+        name="Build without a template",
+        description="Experimental offline export from scene meshes, materials, rig and collision only",
+        default=False,
+    )
+    damage_grid: BoolProperty(
+        name="Body deformation grid",
+        description="Build an experimental shared cage for the body across all four LODs",
+        default=False,
+    )
+    check_wheel_travel: BoolProperty(
+        name="Check steering and suspension",
+        description="Check tyre discs against other boxes throughout the selected range in model space",
+        default=False,
+    )
+    steer_limit: FloatProperty(
+        name="Steering each way", subtype="ANGLE", unit="ROTATION",
+        default=math.radians(30), min=0, max=math.pi / 2,
+        description="Front tyre angle around each wheel pivot, measured from straight ahead",
+    )
+    bump_travel: FloatProperty(
+        name="Compression", subtype="DISTANCE", unit="LENGTH", min=0, max=2, default=.075,
+        description="Upward travel from the rest pose along the vehicle Z axis",
+    )
+    droop_travel: FloatProperty(
+        name="Droop", subtype="DISTANCE", unit="LENGTH", min=0, max=2, default=.060,
+        description="Downward travel from the rest pose along the vehicle Z axis",
+    )
+    physics_summary: StringProperty(options={"SKIP_SAVE"})
     authored: BoolProperty(name="Export authored rig and collision", default=False)
     armature: PointerProperty(
         name="Armature", type=bpy.types.Object, poll=lambda self, obj: obj.type == "ARMATURE"
@@ -191,6 +221,7 @@ class BTVI_OT_export_vehicle(bpy.types.Operator):
     def execute(self, context):
         cfg = context.scene.btvi_export
         cfg.message = ""
+        cfg.physics_summary = ""
         try:
             result = vehicle_export.run(cfg, self.validate_only)
             if not self.validate_only:
@@ -204,12 +235,53 @@ class BTVI_OT_export_vehicle(bpy.types.Operator):
                 if self.validate_only
                 else f"Verified {len(result['files'])} files. {total:,} triangles"
             )
+            if cfg.template_free:
+                cfg.message += " Offline checks only. Runtime support unverified."
+            lines = []
+            if "damage_grid" in result:
+                grid = result["damage_grid"]
+                lines.append(f"{grid['nodes']} nodes · {grid['cells']} cells · {grid['regions']} regions")
+            if result.get("wheel_clearance"):
+                lines.append("Rest clearance")
+            for wheel in result.get("wheel_clearance", []):
+                gap = wheel["clearance_m"]
+                name = wheel["bone"]
+                if gap is not None:
+                    warning = "! " if gap < 0 else ""
+                    lines.append(f"{warning}{name}  {gap*1000:+.1f} mm  {wheel['nearest_shape']}")
+                if wheel["pivot_error_m"] > .001:
+                    lines.append(f"! {name}  pivot offset {wheel['pivot_error_m']*1000:.1f} mm")
+            if "wheel_travel" in result:
+                travel = result["wheel_travel"]
+                lines.append(
+                    f"Travel  ±{travel['steer_limit_deg']:.1f}°  "
+                    f"+{travel['compression_m']*1000:.0f} / −{travel['droop_m']*1000:.0f} mm"
+                )
+                if not travel["wheels"]:
+                    lines.append("! No tyre discs on wheel joints")
+                for wheel in travel["wheels"]:
+                    name = wheel["bone"]
+                    if wheel["clearance_m"] is None:
+                        lines.append(f"! {name}  no box to check")
+                        continue
+                    warning = "! " if wheel["lower_bound_m"] <= 0 else ""
+                    lines.append(
+                        f"{warning}{name}  {wheel['clearance_m']*1000:+.1f} mm  "
+                        f"at {wheel['steer_deg']:+.1f}° / {wheel['travel_m']*1000:+.0f} mm"
+                    )
+                    lines.append(f"    {wheel['nearest_shape']}")
+                    if warning and wheel["clearance_m"] >= 0:
+                        lines.append("! Contact possible within tolerance")
+            cfg.physics_summary = "\n".join(lines)
         except Exception as e:
             traceback.print_exc()
             cfg.message = str(e) or type(e).__name__
             self.report({"ERROR"}, cfg.message)
             return {"CANCELLED"}
-        self.report({"INFO"}, cfg.message)
+        if any(line.startswith("! ") for line in lines):
+            self.report({"WARNING"}, "Check wheel clearance and pivot offsets in Vehicle Export")
+        else:
+            self.report({"INFO"}, cfg.message)
         return {"FINISHED"}
 
 
@@ -338,28 +410,52 @@ class BTVI_PT_export(bpy.types.Panel):
 
     def draw(self, context):
         cfg = context.scene.btvi_export
-        l = self.layout
-        l.label(text="Loose RSC8 · template required", icon="INFO")
-        l.prop(cfg, "source")
-        l.prop(cfg, "template_id")
-        l.prop(cfg, "stem")
-        box = l.box()
+        layout = self.layout
+        layout.prop(cfg, "template_free")
+        if cfg.template_free:
+            layout.label(text="Experimental · offline readback only", icon="ERROR")
+            layout.prop(cfg, "authored")
+            layout.prop(cfg, "armature")
+            layout.prop(cfg, "bounds")
+            layout.prop(cfg, "damage_grid")
+        else:
+            layout.prop(cfg, "source")
+            layout.prop(cfg, "template_id")
+        layout.prop(cfg, "stem")
+        box = layout.box()
         box.label(text="Rest meshes · rigid bones")
         for key in ("high", "mid", "low", "base"):
             box.prop(cfg, key)
         box.prop(cfg, "offset")
         box.prop(cfg, "mid_limit")
         box.prop(cfg, "base_limit")
-        l.label(text="3 ZFT files · embedded textures")
-        l.label(text="Scene rig and collision" if cfg.authored else "Retains template rig and physics")
-        l.prop(cfg, "output")
-        l.operator("btvi.export_vehicle", text="Check Inputs", icon="CHECKMARK").validate_only = True
-        l.operator("btvi.export_vehicle", icon="EXPORT").validate_only = False
+        if cfg.authored:
+            box = layout.box()
+            box.prop(cfg, "check_wheel_travel")
+            if cfg.check_wheel_travel:
+                box.label(text="Test limits only · vehicle axes")
+                box.prop(cfg, "steer_limit")
+                box.prop(cfg, "bump_travel")
+                box.prop(cfg, "droop_travel")
+                wheel_preview.draw(box, cfg)
+        layout.label(text="3 ZFT files · embedded textures")
+        if not cfg.template_free:
+            layout.label(text="Scene rig and collision" if cfg.authored else "Retains template rig and physics")
+        layout.prop(cfg, "output")
+        layout.operator("btvi.export_vehicle", text="Check Inputs", icon="CHECKMARK").validate_only = True
+        layout.operator("btvi.export_vehicle", icon="EXPORT").validate_only = False
         if cfg.message:
             import textwrap
 
             for line in textwrap.wrap(cfg.message, 42):
-                l.label(text=line)
+                layout.label(text=line)
+        if cfg.physics_summary:
+            box = layout.box()
+            box.label(text="Last physics check", icon="PHYSICS")
+            for line in cfg.physics_summary.splitlines():
+                row = box.row()
+                row.alert = line.startswith("! ")
+                row.label(text=line.removeprefix("! "))
 
 
 CLASSES = (
@@ -380,9 +476,11 @@ def register():
     bpy.types.Material.btvi_surface = PointerProperty(type=BTVI_Surface)
     bpy.types.Scene.btvi_export = PointerProperty(type=BTVI_Package)
     rig_ui.register()
+    wheel_preview.register()
 
 
 def unregister():
+    wheel_preview.unregister()
     rig_ui.unregister()
     del bpy.types.Scene.btvi_export
     del bpy.types.Material.btvi_surface

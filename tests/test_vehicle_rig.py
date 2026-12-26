@@ -1,5 +1,7 @@
 """Synthetic authored data exercises the writer without game resources."""
 
+import math
+import struct
 import unittest
 
 try:
@@ -10,6 +12,71 @@ except ImportError:
 
 @unittest.skipIf(np is None, "Use Blender's Python")
 class AuthoredChassis(unittest.TestCase):
+    def test_authored_collision_never_retains_an_incompatible_deformation_cage(self):
+        from blender_tools_vi import vehicle_rig as vr, vehicle_writer as wr
+        from blender_tools_vi.geometry import Resource
+
+        v = bytearray(1024)
+        wr.link(v, 24, 272)
+        wr.link(v, 16, 544)
+        # A new fragment has no group to inherit. An existing Base may also
+        # carry an incompatible table of per-vertex and per-bone bindings.
+        wr.link(v, 160, 704)
+        rig = vr.Chassis(
+            [vr.Joint("chassis", -1, np.eye(4)), vr.Joint("bodyshell", 0, np.eye(4))],
+            [vr.Collider("cab", "chassis", 3, np.eye(4), (0.75, 1, 0.1), 35)],
+        )
+        rig.write(v)
+        r = Resource(v, len(v))
+        self.assertEqual(r.u(160, "Q"), 0)
+        self.assertEqual(r.u(r.ptr(32) + 8), wr.profiles.joaat("chassis"))
+        wr.link(v, 160, 704)
+        with self.assertRaisesRegex(ValueError, "deformation"):
+            rig.verify(r)
+
+    def test_composite_physics_uses_rotated_child_lanes_and_summed_volumes(self):
+        from blender_tools_vi import vehicle_rig as vr, vehicle_writer as wr
+        from blender_tools_vi.geometry import Resource
+
+        v = bytearray(1024)
+        wr.link(v, 24, 272)
+        wr.link(v, 16, 544)
+        wr.link(v, 32, 704)
+        wheel = np.eye(4)
+        wheel[:2, :2] = [[0, -1], [1, 0]]
+        wheel[0, 3] = 3
+        rig = vr.Chassis(
+            [vr.Joint("chassis", -1, np.eye(4)), vr.Joint("bodyshell", 0, np.eye(4))],
+            [
+                vr.Collider("frame", "chassis", 3, np.eye(4), (1, 1, 1), 6),
+                vr.Collider("tyre", "bodyshell", 8, wheel, (0.25, 0.5, 0.5), 3),
+            ],
+        )
+        rig.write(v)
+        r = Resource(v, len(v))
+        arch = r.ptr(16)
+        comp = r.ptr(arch + 32)
+        tyre = r.ptr(40) + 80
+        bound = r.ptr(tyre + 48)
+        # Unit box contributes 4 to each lane. The tyre's Y lane becomes X
+        # after a quarter turn. Parallel axes add 6*1² + 3*2² to Y and Z.
+        inertia = np.array([4.375, 22.25, 22.25])
+        np.testing.assert_allclose(r.array(tyre + 32, "f", 3), [0.25, 0.375, 0.25])
+        np.testing.assert_allclose(r.array(comp + 80, "f", 3), [1, 0, 0])
+        np.testing.assert_allclose(r.u(comp + 108, "f"), 8 + math.pi / 8)
+        np.testing.assert_allclose(r.array(comp + 96, "f", 3), inertia / 9)
+        np.testing.assert_allclose(r.array(arch + 64, "f", 4), [*inertia, 9])
+        np.testing.assert_allclose(r.array(arch + 80, "f", 4), [*(1 / inertia), 1 / 9])
+        for field in (
+            bound + 20, bound + 44, bound + 96, bound + 108, tyre + 32, comp + 80,
+            comp + 96, comp + 108, arch + 64, arch + 76, arch + 80, arch + 92,
+        ):
+            with self.subTest(field=field):
+                corrupt = v.copy()
+                struct.pack_into("<f", corrupt, field, -1)
+                with self.assertRaises(ValueError):
+                    rig.verify(Resource(corrupt, len(corrupt)))
+
     def test_known_tags_and_trie(self):
         from blender_tools_vi import vehicle_rig as vr
 
